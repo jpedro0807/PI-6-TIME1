@@ -1,2 +1,4 @@
-dados/
-dados_limpos/
+dados1/
+dados1_limpos/
+.DS_Store
+__pycache__/

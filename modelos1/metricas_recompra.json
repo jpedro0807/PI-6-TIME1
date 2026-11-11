@@ -1,0 +1,45 @@
+{
+  "horizonte_dias": 30,
+  "usou_cluster": true,
+  "taxa_base_teste": 0.4653436910224906,
+  "melhor_modelo": "hist_gradient_boosting",
+  "resultados": {
+    "hist_gradient_boosting": {
+      "roc_auc": 0.7967810507742757,
+      "pr_auc": 0.7857269032989472,
+      "precisao_top1pct": 0.9847273921611561,
+      "lift_top1pct": 2.1161292420177307
+    },
+    "baseline_ja_comprou_antes": {
+      "roc_auc": 0.6761520936728486,
+      "pr_auc": 0.5956387622729546,
+      "precisao_top1pct": 0.6151558280417487,
+      "lift_top1pct": 1.321938687274515
+    },
+    "baseline_aleatorio": {
+      "roc_auc": 0.5000615958882125,
+      "pr_auc": 0.4655338410719326,
+      "precisao_top1pct": 0.4676483468359974,
+      "lift_top1pct": 1.0049525885017219
+    }
+  },
+  "importancia": {
+    "intervalo_medio_par": 0.02378,
+    "compras_par_antes": 0.02192,
+    "aisle_id": 0.02036,
+    "cluster": 0.01294,
+    "taxa_recompra_par": 0.01159,
+    "dias_desde_primeira_visita": 0.01029,
+    "dias_desde_anterior_par": 0.00952,
+    "popularidade_produto": 0.0064,
+    "order_number": 0.00276,
+    "posicao_relativa": 0.00145,
+    "dias_desde_ultima_visita": 0.00033,
+    "add_to_cart_order": 0.0003,
+    "tamanho_cesta": 0.00019,
+    "hora": 9e-05,
+    "pedidos_desde_anterior_par": 2e-05,
+    "dia_semana": 1e-05,
+    "department_id": 1e-05
+  }
+}
