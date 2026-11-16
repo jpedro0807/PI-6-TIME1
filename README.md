@@ -2,6 +2,8 @@
 
 Segmentação de usuários e predição de compra sobre o dataset **Instacart Market Basket** (`dados1/`).
 
+**Documentação do Projeto:** [Abrir / Baixar PDF](./documentação%20projeto/Projeto%20Integrador%206%20-%20grupo%201.pdf)
+
 ## Fluxo
 
 1. **Agrupamento** — transforma os dados numa tabela por usuário (uma linha por usuário) e agrupa com
