@@ -1,45 +1,30 @@
 # PI-6-TIME1 - Mercado, lembra?
 
-Segmentação de usuários e predição de compra sobre o dataset **Instacart Market Basket** (`dados1/`).
+Previsão de vendas **por produto e por família** (quanto vende e em que época do ano) sobre a base
+**Corporación Favorita** (Kaggle), para o mercado planejar estoque e entender tendências.
+A cerveja (família `LIQUOR,WINE,BEER`) é o exemplo em destaque.
 
-## Fluxo
+O projeto começou com a base Instacart (segmentação de clientes e recompra). Ela não tem datas nem
+quantidade, então não permite prever época do ano; por isso a base foi trocada. A história dessa
+primeira fase está em [`notebooks/apresentacao.ipynb`](./notebooks/apresentacao.ipynb), e os scripts
+antigos continuam no histórico do git.
 
-1. **Agrupamento** — transforma os dados numa tabela por usuário (uma linha por usuário) e agrupa com
-   **KMeans** (distância euclidiana), depois de padronizar as características.
-2. **Predição** (usando o cluster como característica), testando vários modelos:
-   - **A — "vai comprar ou não"**: classifica se o usuário vai (re)comprar um produto em até H dias.
-   - **B — "quando vai comprar"**: regressão dos dias até a próxima compra.
-
-## Estrutura
+## Arquivos
 
 | Arquivo | O que faz |
 |---|---|
-| `comum.py` | Pipeline compartilhado: limpeza, eventos e a tabela por usuário. |
-| `agrupamento.py` | Tabela por usuário → KMeans → perfil dos segmentos. |
-| `treinar_modelo.py` | Classificação "vai comprar ou não"; compara modelos. |
-| `prever_quando.py` | Regressão "quando vai comprar"; compara modelos. |
-| `modelos_comuns.py` | Os modelos testados (boosting, linear, floresta) e utilidades. |
-| `notebooks/` | `agrupamento.ipynb` e `predicao.ipynb` — apresentação dos resultados. |
+| `baixar_favorita.py` | Baixa a base do Kaggle (CLI `kaggle`) e extrai em `dados_favorita/`. |
+| `preparar_favorita.py` | Lê o `train.csv` em partes e gera as tabelas produto × mês e família × mês. |
+| `notebooks/apresentacao.ipynb` | A história do projeto (será atualizada com a base Favorita). |
 
-Pastas de dados (`dados1/`, `dados1_limpos/`) e de saída (`modelos1/`) ficam fora do git.
+`dados_favorita/` fica fora do git (~5 GB).
 
 ## Como rodar
 
-Pré-requisitos: `pandas`, `numpy`, `scikit-learn`, `joblib`, `matplotlib`.
-
 ```bash
-# 1. agrupamento (gera dados1_limpos/clusters_usuarios.csv e os perfis)
-python3 agrupamento.py                    # todos os usuários
-python3 agrupamento.py --max-usuarios 20000   # amostra, mais rápido
-
-# 2. predições (reaproveitam a limpeza e usam o cluster como feature)
-python3 treinar_modelo.py --pular-limpeza
-python3 prever_quando.py  --pular-limpeza
+python3 baixar_favorita.py     # precisa do token do Kaggle em ~/.kaggle/
+python3 preparar_favorita.py   # gera dados_favorita/agregados/
 ```
 
-Opções úteis: `--pular-limpeza` reaproveita `dados1_limpos/`; `--max-usuarios 0` usa todos os
-usuários (precisa de bastante memória); `--k N` fixa o número de clusters; `--sem-cluster` treina a
-predição sem a característica de cluster (para comparar o ganho).
-
-Saídas em `modelos1/`: `kmeans.joblib`, `perfil_clusters.csv`, `modelo_recompra.joblib`,
-`modelo_quando.joblib` e os `metricas_*.json` com a comparação dos modelos.
+Por que ler em partes: o `train.csv` tem 125 milhões de linhas (~5 GB); cada parte é resumida para
+(mês, produto) antes da próxima ser lida, então a memória fica baixa.
