@@ -2,13 +2,15 @@
 
 Três períodos, sempre em ordem no tempo (nada é embaralhado):
 
-    2013-01 ............ 2015-08 | 2015-09 ... 2016-08 | 2016-09 ... 2017-08 | 2017-09 ... 2018-08
-    treino da ESCOLHA           | VALIDAÇÃO (escolha) | CHECAGEM            | PREVISÃO (futuro)
-    treino da CHECAGEM ------------------------------>|
-    treino FINAL ---------------------------------------------------------->|
+    2013-01 ... 2014-08 | 2014-09 ... 2015-08 | 2015-09 ... 2016-08 | 2016-09 ... 2017-08 | 2017-09 ... 2018-08
+    treino escolha 1    | VALIDAÇÃO 1         |                     |                     |
+    treino escolha 2 ------------------------>| VALIDAÇÃO 2         |                     |
+    treino da CHECAGEM ------------------------------------------->| CHECAGEM            |
+    treino FINAL --------------------------------------------------------------------->| PREVISÃO (futuro)
 
-1. escolher_modelo(): treina TODOS os candidatos só com dados até o fim do treino da escolha e mede o
-   erro na validação. A escolha segue as REGRAS abaixo e fica registrada em decisao_modelo.json.
+1. escolher_modelo(): treina TODOS os candidatos só com dados até o fim de cada treino da escolha e mede o
+   erro nas DUAS validações juntas (dois anos: a escolha não depende de um ano atípico — 2016 teve o
+   terremoto de abril e o pico de jun-ago). Segue as REGRAS abaixo e fica registrada em decisao_modelo.json.
 2. checar(): treina SÓ o modelo escolhido com dados até o fim do treino da checagem e compara a previsão
    com o que de fato aconteceu num ano que nem o modelo nem a escolha viram. É a prova final.
 3. prever_futuro(): treina o escolhido com todo o histórico e prevê os 12 meses seguintes.
@@ -43,13 +45,16 @@ from pipeline import dias_previstos, montar, nome_mes, tabela_treino
 
 SEMENTE = 42
 FAMILIA_CERVEJA = "LIQUOR,WINE,BEER"
-COLS_LOG = ["lag1", "lag2", "lag3", "m3", "m6", "m12", "mesmo_mes_1a", "mesmo_mes_2a"]
+COLS_LOG = ["lag1", "lag2", "lag3", "m3", "m6", "m12", "mesmo_mes_1a", "mesmo_mes_2a",
+            "nivel_dessazonalizado", "prev_sazonal"]
 CATEGORICAS = ["familia"]
 LIMITE_VIES = 0.10                 # R2
 EMPATE = 0.005                     # R4
 # baselines: regras simples, sem treino (o modelo tem de ganhar delas)
 BASELINES = {"baseline_mesmo_mes_ano_anterior": "mesmo_mes_1a",   # "sazonal ingênuo"
-             "baseline_media_3m": "m3", "baseline_media_12m": "m12"}
+             "baseline_media_3m": "m3", "baseline_media_12m": "m12",
+             # nível dos últimos 3 meses (sem a época) x índice sazonal da família no mês do alvo
+             "baseline_sazonal_familia": "prev_sazonal"}
 SIMPLICIDADE = list(BASELINES) + ["ridge_log", "hist_gradient_boosting_poisson", "floresta_aleatoria",
                                    "media_boosting_floresta"]
 
@@ -138,6 +143,7 @@ def vies(y, p):
 
 def resumo(df, col):
     """Métricas nos níveis que interessam ao mercado. df: produto x mês, em TOTAL do mês."""
+    df = df[df.y.notna()]                  # meses em buraco de registro não têm "real" para comparar
     prod = df.groupby("item_nbr")[["y", col]].sum()
     fam_mes = df.groupby(["family", "mes"])[["y", col]].sum()
     fam = df.groupby("family")[["y", col]].sum()
@@ -165,7 +171,8 @@ def treinar_e_prever(d, fim_treino, nomes, horizontes, n_arvores):
         X, y = montar(d, o, h)
         df = pd.DataFrame({"item_nbr": X.index, "h": h, "mes": mes, "y_dia": y})
         for b, col in BASELINES.items():
-            df[b] = np.nan_to_num(X[col].to_numpy())
+            # sem o dado da regra (ex.: o mês do ano anterior foi buraco) -> usa a média de 3 meses
+            df[b] = X[col].fillna(X["m3"]).fillna(0).to_numpy()
         modelos = [n for n in nomes if n in fab]
         if modelos:
             Xtr, ytr = tabela_treino(d, h, o)
@@ -177,6 +184,7 @@ def treinar_e_prever(d, fim_treino, nomes, horizontes, n_arvores):
         extra = f"{len(Xtr):,} linhas de treino, " if modelos else ""
         print(f"  h={h:>2} ({mes}): {extra}{len(X):,} produtos | {time.time() - t0:.0f}s", flush=True)
     df = pd.concat(partes, ignore_index=True).merge(d.itens[["family"]], left_on="item_nbr", right_index=True)
+    df["fim_treino"] = fim_treino
     # por dia -> total do mês. Meses passados: dias que existem na base. Futuros: calendário (sem 25/12).
     dias = df.mes.map(lambda m: d.dias_com_dados.get(m, dias_previstos(m)))
     df["y"] = df.y_dia * dias
@@ -186,14 +194,22 @@ def treinar_e_prever(d, fim_treino, nomes, horizontes, n_arvores):
 
 
 # ---------------------------------------------------------------- 1. escolha do modelo
-def escolher_modelo(d, fim_treino, horizontes, n_arvores, saida):
-    print(f"\n=== 1. ESCOLHA DO MODELO: treino até {fim_treino}, validação nos 12 meses seguintes ===")
+def escolher_modelo(d, fins_treino, horizontes, n_arvores, saida):
+    """fins_treino: lista de fins de treino (ex.: ['2014-08', '2015-08']); cada um valida nos 12 meses seguintes
+    e as métricas são calculadas nas validações JUNTAS."""
     nomes = list(candidatos([], n_arvores))
-    val = treinar_e_prever(d, fim_treino, nomes, horizontes, n_arvores)
+    partes = []
+    for fim in fins_treino:
+        print(f"\n=== 1. ESCOLHA DO MODELO: treino até {fim}, validação nos 12 meses seguintes ===")
+        partes.append(treinar_e_prever(d, fim, nomes, horizontes, n_arvores))
+    val = pd.concat(partes, ignore_index=True)
     cols = list(BASELINES) + nomes
+    for fim, g in val.groupby("fim_treino"):
+        print(f"\nValidação depois de {fim} (só para ver se os anos concordam):")
+        print(tabela_metricas(g, cols)[["wape_familia_mes", "vies"]].round(3).T.to_string())
     tab = tabela_metricas(val, cols)
     tab_cerv = tabela_metricas(val[val.family == FAMILIA_CERVEJA], cols)
-    print("\nValidação, todos os produtos (menor é melhor):")
+    print(f"\nValidação dos {len(fins_treino)} anos juntos, todos os produtos (menor é melhor):")
     print(tab.round(3).to_string())
     print(f"\nValidação, só {FAMILIA_CERVEJA}:")
     print(tab_cerv.round(3).to_string())
@@ -224,7 +240,9 @@ def escolher_modelo(d, fim_treino, horizontes, n_arvores, saida):
 
     val.to_csv(saida / "validacao_produto_mes.csv.gz", index=False)
     with open(saida / "decisao_modelo.json", "w", encoding="utf-8") as f:
-        json.dump({"fim_treino": fim_treino, "periodo_validacao": [nome_mes(d.indice(fim_treino) + h) for h in horizontes],
+        json.dump({"fins_treino": list(fins_treino),
+                   "periodos_validacao": [[nome_mes(d.indice(f) + 1), nome_mes(d.indice(f) + max(horizontes))] for f in fins_treino],
+                   "buracos_de_registro": [f"{fam} {mes}" for fam, mes in d.buracos],
                    "regras": {"criterio": "wape_familia_mes", "limite_vies": LIMITE_VIES, "empate": EMPATE,
                               "simplicidade": SIMPLICIDADE},
                    "metricas_validacao": tab.round(4).to_dict(orient="index"),
@@ -240,7 +258,7 @@ def checar(d, escolhido, fim_treino, horizontes, n_arvores, saida):
     o = d.indice(fim_treino)
     novos = np.where(d.primeira > o)[0]
     vol_novos = sum(np.nansum(d.M[novos, o + h]) * d.dias_com_dados[nome_mes(o + h)] for h in horizontes)
-    cols = list(dict.fromkeys(["baseline_mesmo_mes_ano_anterior", escolhido]))   # sem repetir se for o baseline
+    cols = list(dict.fromkeys(list(BASELINES) + [escolhido]))   # sem repetir se o escolhido for um baseline
 
     grupos = {"todos": chk, "frequentes": chk[chk.frequente], "raros": chk[~chk.frequente],
               "cerveja": chk[chk.family == FAMILIA_CERVEJA]}
@@ -251,6 +269,7 @@ def checar(d, escolhido, fim_treino, horizontes, n_arvores, saida):
 
     # real x previsto mês a mês (todas as famílias e só cerveja)
     def mes_a_mes(df):
+        df = df[df.y.notna()]                     # compara só onde existe o real
         m = df.groupby("mes")[["y", escolhido]].sum().rename(columns={"y": "real", escolhido: "previsto"})
         m["erro_%"] = (m.previsto / m.real - 1) * 100
         return m.round(1)
@@ -259,24 +278,26 @@ def checar(d, escolhido, fim_treino, horizontes, n_arvores, saida):
     print(total.to_string())
     print(f"\nReal x previsto por mês ({FAMILIA_CERVEJA}):")
     print(cerv.to_string())
-    fam = chk.groupby("family")[["y", escolhido]].sum()
+    fam = chk[chk.y.notna()].groupby("family")[["y", escolhido]].sum()
     fam["erro_%"] = (fam[escolhido] / fam.y - 1) * 100
     print("\nReal x previsto no ano, por família (maiores erros em %):")
     print(fam.reindex(fam["erro_%"].abs().sort_values(ascending=False).index).head(10).round(1).to_string())
 
-    w_mod = resumo(chk, escolhido)["wape_familia_mes"]
-    w_base = resumo(chk, "baseline_mesmo_mes_ano_anterior")["wape_familia_mes"]
-    aprovado = bool(w_mod <= w_base)
+    # aprovado = no ano nunca visto, o escolhido continua o melhor (ou empatado, < 0,5 ponto) entre ele e os baselines
+    w = {c: resumo(chk, c)["wape_familia_mes"] for c in cols}
+    rival = min((c for c in cols if c != escolhido), key=w.get)
+    aprovado = bool(w[escolhido] - w[rival] < EMPATE)
     print(f"\nprodutos lançados depois de {fim_treino} (sem previsão): {len(novos)} = {vol_novos / chk.y.sum():.1%} do volume")
-    print(f">>> CHECAGEM: WAPE família x mês {w_mod:.3f} vs sazonal ingênuo {w_base:.3f} -> "
-          f"{'APROVADO' if aprovado else 'REPROVADO (o baseline foi melhor)'}")
+    print(f">>> CHECAGEM: WAPE família x mês {w[escolhido]:.3f} vs melhor baseline ({rival}) {w[rival]:.3f} -> "
+          f"{'APROVADO' if aprovado else 'REPROVADO (um baseline foi melhor)'}")
 
     chk.to_csv(saida / "checagem_produto_mes.csv.gz", index=False)
     total.to_csv(saida / "checagem_real_x_previsto_mes.csv")
     cerv.to_csv(saida / "checagem_real_x_previsto_cerveja.csv")
     fam.round(1).to_csv(saida / "checagem_real_x_previsto_familia.csv")
     with open(saida / "checagem.json", "w", encoding="utf-8") as f:
-        json.dump({"modelo": escolhido, "fim_treino": fim_treino, "aprovado": aprovado, "metricas": metricas,
+        json.dump({"modelo": escolhido, "fim_treino": fim_treino, "aprovado": aprovado, "rival": rival,
+                   "wape_familia_mes": {c: round(v, 4) for c, v in w.items()}, "metricas": metricas,
                    "frac_volume_lancamentos": float(vol_novos / chk.y.sum())}, f, indent=2, ensure_ascii=False)
     _grafico_checagem(chk, escolhido, saida)
     return aprovado
@@ -285,10 +306,12 @@ def checar(d, escolhido, fim_treino, horizontes, n_arvores, saida):
 def _grafico_checagem(chk, escolhido, saida):
     fig, ax = plt.subplots(1, 2, figsize=(13, 4.5))
     for a, df, titulo in [(ax[0], chk, "todos os produtos"), (ax[1], chk[chk.family == FAMILIA_CERVEJA], FAMILIA_CERVEJA)]:
-        m = df.groupby("mes")[["y", escolhido, "baseline_mesmo_mes_ano_anterior"]].sum() / 1000
+        refs = [c for c in ["baseline_mesmo_mes_ano_anterior", "baseline_sazonal_familia"] if c != escolhido]
+        m = df[df.y.notna()].groupby("mes")[["y", escolhido] + refs].sum() / 1000
         a.plot(m.index, m.y, "k-o", label="real")
         a.plot(m.index, m[escolhido], "o-", label=f"previsto ({escolhido})")
-        a.plot(m.index, m.baseline_mesmo_mes_ano_anterior, "--", label="mesmo mês do ano anterior")
+        for r in refs:
+            a.plot(m.index, m[r], "--", alpha=.7, label=r)
         a.set_title(f"Checagem: {titulo} (mil unidades)")
         a.tick_params(axis="x", rotation=60)
         a.grid(alpha=.3)

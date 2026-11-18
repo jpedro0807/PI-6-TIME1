@@ -31,8 +31,8 @@ def main():
                     help="o preparo fica de fora por padrão (rode uma vez com --etapas preparar)")
     ap.add_argument("--origem", type=Path, default=pipeline.ORIGEM)
     ap.add_argument("--saida", type=Path, default=Path("modelos_favorita"))
-    ap.add_argument("--fim-treino-escolha", default="2015-08",
-                    help="último mês do treino da escolha; a validação são os 12 meses seguintes")
+    ap.add_argument("--fim-treino-escolha", nargs="+", default=["2014-08", "2015-08"],
+                    help="fim de cada treino da escolha; cada um valida nos 12 meses seguintes (dois anos juntos)")
     ap.add_argument("--fim-treino-checagem", default="2016-08",
                     help="último mês do treino da checagem; a checagem são os 12 meses seguintes")
     ap.add_argument("--modelo", choices=treinamento.SIMPLICIDADE,
