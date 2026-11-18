@@ -2,3 +2,5 @@ dados1/
 dados1_limpos/
 .DS_Store
 __pycache__/
+modelos1/modelo_quanto*.joblib
+dados_favorita/
