@@ -13,18 +13,46 @@ antigos continuam no histórico do git.
 
 | Arquivo | O que faz |
 |---|---|
+| `main.py` | Roda tudo, por etapas: `preparar`, `escolher`, `checar`, `prever`. |
+| `pipeline.py` | Dados: lê o `train.csv` em partes, monta produto × mês e as características. |
+| `treinamento.py` | Modelos, métricas, **regras de escolha do modelo**, checagem e previsão. |
 | `baixar_favorita.py` | Baixa a base do Kaggle (CLI `kaggle`) e extrai em `dados_favorita/`. |
-| `preparar_favorita.py` | Lê o `train.csv` em partes e gera as tabelas produto × mês e família × mês. |
-| `notebooks/apresentacao.ipynb` | A história do projeto (será atualizada com a base Favorita). |
+| `analisar_favorita.py` | Análise exploratória da sazonalidade (gráficos em `modelos_favorita/exploracao/`). |
 
 `dados_favorita/` fica fora do git (~5 GB).
 
-## Como rodar
+## Períodos (nada é embaralhado)
 
-```bash
-python3 baixar_favorita.py     # precisa do token do Kaggle em ~/.kaggle/
-python3 preparar_favorita.py   # gera dados_favorita/agregados/
+```
+2013-01 ....... 2015-08 | 2015-09 ... 2016-08 | 2016-09 ... 2017-08 | 2017-09 ... 2018-08
+treino da escolha       | VALIDAÇÃO (escolha) | CHECAGEM            | PREVISÃO
+treino da checagem ------------------------->|
+treino final ---------------------------------------------------->|
 ```
 
-Por que ler em partes: o `train.csv` tem 125 milhões de linhas (~5 GB); cada parte é resumida para
-(mês, produto) antes da próxima ser lida, então a memória fica baixa.
+1. **Escolha:** todos os candidatos (gradient boosting Poisson, floresta, Ridge em log, média
+   boosting+floresta) e os baselines (mesmo mês do ano anterior, média de 3 e de 12 meses) são treinados
+   até 2015-08 e medidos na validação. Regras (em `treinamento.py`): menor WAPE família × mês; elimina
+   |viés| > 10%; precisa ganhar do melhor baseline; empate (< 0,5 ponto) fica o mais simples.
+   Tudo registrado em `modelos_favorita/decisao_modelo.json`.
+2. **Checagem:** só o escolhido, treinado até 2016-08, comparado com o real de set/2016 a ago/2017
+   (real × previsto por mês, por família e da cerveja; `checagem*.csv`, `checagem.json`, gráfico).
+3. **Previsão:** o escolhido, treinado com tudo, prevê set/2017 a ago/2018
+   (`previsao_produtos_12m.csv`, `previsao_familias_12m.csv`).
+
+Previsão direta: um modelo por distância (1 a 12 meses). Unidade: vendas **por dia** do mês
+(dezembro tem 30 dias na base — falta o 25/12 — e ago/2017 só 15).
+
+## Como rodar
+
+Pré-requisitos: `pandas`, `numpy`, `scikit-learn`, `matplotlib` (e `kaggle` para baixar).
+
+```bash
+python3 baixar_favorita.py               # precisa do token do Kaggle em ~/.kaggle/
+python3 main.py --etapas preparar        # uma vez: train.csv -> agregados (~2 min, leitura em partes)
+python3 analisar_favorita.py             # opcional: gráficos de sazonalidade
+python3 main.py                          # escolher + checar + prever
+python3 main.py --horizontes 1 6 12 --arvores 30   # teste rápido (não serve para decidir)
+```
+
+Rode um treino por vez: a floresta usa todos os núcleos.

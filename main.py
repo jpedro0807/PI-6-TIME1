@@ -1,0 +1,73 @@
+"""MAIN: roda o projeto inteiro (Favorita) — preparo dos dados, escolha do modelo, checagem e previsão.
+
+Etapas (na ordem):
+    preparar   train.csv -> tabelas produto x mês (pipeline.py; ~2 min, só precisa rodar uma vez)
+    escolher   treina todos os candidatos até --fim-treino-escolha e escolhe pelas regras (treinamento.py)
+    checar     treina o escolhido até --fim-treino-checagem e compara com o real do ano seguinte
+    prever     treina o escolhido com tudo e prevê os 12 meses depois de ago/2017
+
+Exemplos:
+    python3 main.py                                    # tudo (escolher+checar+prever ~15-30 min)
+    python3 main.py --etapas preparar                  # só o preparo dos dados
+    python3 main.py --etapas checar prever --modelo floresta_aleatoria   # pula a escolha
+    python3 main.py --horizontes 1 6 12 --arvores 30   # teste rápido
+
+Rode um treino por vez: a floresta usa todos os núcleos da máquina.
+"""
+import argparse
+import json
+import time
+from pathlib import Path
+
+import pipeline
+import treinamento
+
+ETAPAS = ["preparar", "escolher", "checar", "prever"]
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--etapas", nargs="+", choices=ETAPAS, default=["escolher", "checar", "prever"],
+                    help="o preparo fica de fora por padrão (rode uma vez com --etapas preparar)")
+    ap.add_argument("--origem", type=Path, default=pipeline.ORIGEM)
+    ap.add_argument("--saida", type=Path, default=Path("modelos_favorita"))
+    ap.add_argument("--fim-treino-escolha", default="2015-08",
+                    help="último mês do treino da escolha; a validação são os 12 meses seguintes")
+    ap.add_argument("--fim-treino-checagem", default="2016-08",
+                    help="último mês do treino da checagem; a checagem são os 12 meses seguintes")
+    ap.add_argument("--modelo", choices=treinamento.SIMPLICIDADE,
+                    help="usa este modelo sem rodar a escolha (senão lê decisao_modelo.json)")
+    ap.add_argument("--horizontes", type=int, nargs="+", default=list(range(1, 13)))
+    ap.add_argument("--arvores", type=int, default=100, help="árvores da floresta aleatória")
+    args = ap.parse_args()
+    args.saida.mkdir(exist_ok=True)
+    t0 = time.time()
+
+    if "preparar" in args.etapas:
+        print("=== 0. PREPARO DOS DADOS ===")
+        pipeline.preparar(args.origem)
+    if not set(args.etapas) - {"preparar"}:
+        return
+
+    d = pipeline.Dados(args.origem)
+    print(f"{len(d.itens):,} produtos x {len(d.lista)} meses ({d.lista[0]} a {d.lista[-1]})")
+
+    escolhido = args.modelo
+    if "escolher" in args.etapas and not escolhido:
+        escolhido = treinamento.escolher_modelo(d, args.fim_treino_escolha, args.horizontes, args.arvores, args.saida)
+    if not escolhido:
+        decisao = args.saida / "decisao_modelo.json"
+        if not decisao.exists():
+            raise SystemExit("nenhum modelo escolhido: rode a etapa 'escolher' ou passe --modelo")
+        escolhido = json.loads(decisao.read_text(encoding="utf-8"))["escolhido"]
+        print(f"modelo lido de {decisao}: {escolhido}")
+
+    if "checar" in args.etapas:
+        treinamento.checar(d, escolhido, args.fim_treino_checagem, args.horizontes, args.arvores, args.saida)
+    if "prever" in args.etapas:
+        treinamento.prever_futuro(d, escolhido, args.horizontes, args.arvores, args.saida)
+    print(f"\nsaídas em {args.saida.resolve()} | tempo total {(time.time() - t0) / 60:.1f} min")
+
+
+if __name__ == "__main__":
+    main()
