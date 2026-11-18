@@ -4,7 +4,8 @@ Etapas:
 1. preparar()        lê o train.csv (125 milhões de linhas, ~5 GB) em PARTES e agrega por produto x mês.
                      Por que em partes: o arquivo inteiro não cabe com folga na memória; cada parte é
                      resumida para (mês, produto) e descartada antes de ler a próxima.
-2. carregar()        monta a matriz produto x mês de vendas POR DIA (todas as lojas somadas).
+2. carregar()        monta a matriz produto x mês de vendas POR DIA (todas as lojas somadas) e marca
+                     os meses sem registro de cada família como NaN (não como venda zero).
 3. calendario()      nº de feriados e de eventos nacionais por mês (holidays_events.csv).
 4. montar()          uma linha por produto com as características conhecidas num mês de ORIGEM,
                      para prever o mês origem + h.
@@ -30,6 +31,7 @@ ORIGEM = Path("dados_favorita")
 AGREGADOS = ORIGEM / "agregados"
 MESES_ORIGEM_MIN = 6           # as primeiras origens precisam de algum histórico para as médias
 PRIMEIRO_MES = pd.Period("2013-01", "M")
+LIMITE_BURACO = 0.5            # família x mês abaixo de 50% da mediana móvel = mês sem registro
 # média de uma janela sem nenhum dado (produto recém-lançado) dá NaN de propósito; o aviso só polui a saída
 warnings.filterwarnings("ignore", message="Mean of empty slice")
 
@@ -112,7 +114,29 @@ class Dados:
         self.primeira = np.argmax(~np.isnan(self.M), axis=1)
         for k in range(len(self.M)):
             self.M[k, self.primeira[k]:] = np.nan_to_num(self.M[k, self.primeira[k]:])
+        self._marcar_buracos()
         self.feriados, self.eventos = calendario(origem)
+
+    def _marcar_buracos(self):
+        """Meses em que uma família inteira quase não tem registro viram "sem dado" (NaN), não venda zero.
+
+        Na 1ª rodada completa, 12 famílias tinham meses vazios (ex.: PRODUCE, PET SUPPLIES e outras de jan a
+        mai/2015; quase todas em jun/2014) e BEVERAGES alternava ~70 mil e ~140 mil por dia em 2014. Lidos como
+        zero, esses buracos estragavam as defasagens, o "mesmo mês do ano anterior" e os alvos de treino — e a
+        "média de 3 meses" ganhou de todos os modelos. Regra: família x mês com venda por dia abaixo de
+        LIMITE_BURACO da mediana móvel de 13 meses = buraco. (A mediana olha meses dos dois lados: é limpeza
+        de dados, feita uma vez, não uma característica de previsão.)"""
+        fam = self.itens.familia.to_numpy()
+        nomes = self.itens.family.astype("category").cat.categories
+        F = np.vstack([np.nansum(self.M[fam == f], axis=0) for f in range(len(nomes))])   # família x mês
+        med = pd.DataFrame(F.T).rolling(13, center=True, min_periods=3).median().to_numpy().T
+        buraco = F < LIMITE_BURACO * med
+        self.buracos = [(nomes[f], self.lista[t]) for f, t in zip(*np.where(buraco))]
+        for f, t in zip(*np.where(buraco)):
+            self.M[(fam == f) & (self.primeira <= t), t] = np.nan
+        F[buraco] = np.nan
+        self.F = F                                  # vendas por dia da família (NaN nos buracos)
+        print(f"buracos de registro (família x mês tratados como sem dado): {len(self.buracos)}")
 
     def indice(self, mes):
         return self.lista.index(mes)
@@ -165,6 +189,23 @@ def montar(d, o, h):
     def media(a, b):
         return np.nanmean(Mv[:, max(a, 0):b + 1], axis=1) if b >= 0 else vazio
 
+    # índice sazonal da FAMÍLIA no mês j = venda por dia em j / média dos 12 meses até j (só dados <= origem).
+    # Medido na família (centenas de produtos) e não no produto, que é ruidoso demais para isso.
+    fv = d.itens.familia.to_numpy()[vivos]
+
+    def indice_familia(j):
+        if j < 0 or j > o:
+            return vazio
+        with np.errstate(invalid="ignore", divide="ignore"):       # família sem venda nenhuma -> NaN
+            return (d.F[:, j] / np.nanmean(d.F[:, max(j - 11, 0):j + 1], axis=1))[fv]
+
+    idx_alvo = indice_familia(t - 12)                                  # o mesmo mês, um ano antes
+    idx_alvo = np.where(np.isnan(idx_alvo), indice_familia(t - 24), idx_alvo)   # buraco? usa 2 anos antes
+    with np.errstate(invalid="ignore", divide="ignore"):
+        # nível recente SEM a época: cada um dos últimos 3 meses dividido pelo índice daquele mês
+        nivel = np.nanmean([col(o - k) / indice_familia(o - k) for k in range(3)], axis=0)
+    nivel = np.where(np.isfinite(nivel), nivel, np.nan)
+
     m12, ano_anterior = media(o - 11, o), media(o - 23, o - 12)
     with np.errstate(invalid="ignore", divide="ignore"):
         # limitado a 0..5: um produto que quase não vendia e passou a vender daria razões de 100x, 1000x,
@@ -177,6 +218,8 @@ def montar(d, o, h):
         # a ÉPOCA: o mesmo mês do alvo 1 e 2 anos antes (sempre <= origem, pois h <= 12)
         "mesmo_mes_1a": col(t - 12), "mesmo_mes_2a": col(t - 24),
         "crescimento": crescimento,                      # tendência: últimos 12 meses / 12 anteriores
+        "idx_familia_alvo": idx_alvo, "nivel_dessazonalizado": nivel,
+        "prev_sazonal": nivel * idx_alvo,                # regra simples: nível recente x época da família
         "meses_de_vida": o - d.primeira[vivos] + 1,
         "mes_alvo": int(nome_mes(t)[5:]), "h": h,
         # promoção: a do mesmo mês do ano anterior é a estimativa para o futuro (o plano real não é conhecido)
@@ -193,10 +236,11 @@ def montar(d, o, h):
 def tabela_treino(d, h, ultimo_alvo):
     """Empilha todas as origens o cujo alvo o+h <= `ultimo_alvo` (índice do último mês do período de treino).
 
-    Assim o treino NUNCA vê um mês depois do fim do período."""
+    Assim o treino NUNCA vê um mês depois do fim do período. Alvos em buracos (NaN) ficam de fora."""
     Xs, ys = [], []
     for o in range(MESES_ORIGEM_MIN, ultimo_alvo - h + 1):
         X, y = montar(d, o, h)
-        Xs.append(X)
-        ys.append(y)
+        ok = ~np.isnan(y)
+        Xs.append(X[ok])
+        ys.append(y[ok])
     return pd.concat(Xs), np.concatenate(ys)
