@@ -1,0 +1,325 @@
+"""TREINAMENTO (Favorita): escolher o modelo, checar se ele prevê certo e prever o futuro.
+
+Três períodos, sempre em ordem no tempo (nada é embaralhado):
+
+    2013-01 ............ 2015-08 | 2015-09 ... 2016-08 | 2016-09 ... 2017-08 | 2017-09 ... 2018-08
+    treino da ESCOLHA           | VALIDAÇÃO (escolha) | CHECAGEM            | PREVISÃO (futuro)
+    treino da CHECAGEM ------------------------------>|
+    treino FINAL ---------------------------------------------------------->|
+
+1. escolher_modelo(): treina TODOS os candidatos só com dados até o fim do treino da escolha e mede o
+   erro na validação. A escolha segue as REGRAS abaixo e fica registrada em decisao_modelo.json.
+2. checar(): treina SÓ o modelo escolhido com dados até o fim do treino da checagem e compara a previsão
+   com o que de fato aconteceu num ano que nem o modelo nem a escolha viram. É a prova final.
+3. prever_futuro(): treina o escolhido com todo o histórico e prevê os 12 meses seguintes.
+
+Previsão direta: um modelo por distância h = 1..12 meses (o modelo de h=3 aprende "daqui a 3 meses").
+
+Regras de decisão (na validação; o período de checagem não é usado para escolher nada):
+    R1. Critério principal: WAPE família x mês = erro de volume quando somamos os produtos de cada família
+        em cada mês — é o nível em que o mercado planeja o estoque.
+    R2. Eliminado quem tiver |viés| > 10% (erra sistematicamente para um lado: falta ou sobra de estoque).
+    R3. O modelo precisa ganhar do melhor baseline em R1; se nenhum ganhar, fica o baseline (é mais simples
+        e melhor).
+    R4. Empate técnico (diferença < 0,5 ponto de WAPE): fica o mais simples, na ordem de SIMPLICIDADE.
+"""
+import json
+import time
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+from sklearn.base import BaseEstimator, RegressorMixin, clone
+from sklearn.compose import ColumnTransformer
+from sklearn.ensemble import HistGradientBoostingRegressor, RandomForestRegressor
+from sklearn.impute import SimpleImputer
+from sklearn.linear_model import Ridge
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import FunctionTransformer, OneHotEncoder, StandardScaler
+
+from pipeline import dias_previstos, montar, nome_mes, tabela_treino
+
+SEMENTE = 42
+FAMILIA_CERVEJA = "LIQUOR,WINE,BEER"
+COLS_LOG = ["lag1", "lag2", "lag3", "m3", "m6", "m12", "mesmo_mes_1a", "mesmo_mes_2a"]
+CATEGORICAS = ["familia"]
+LIMITE_VIES = 0.10                 # R2
+EMPATE = 0.005                     # R4
+# baselines: regras simples, sem treino (o modelo tem de ganhar delas)
+BASELINES = {"baseline_mesmo_mes_ano_anterior": "mesmo_mes_1a",   # "sazonal ingênuo"
+             "baseline_media_3m": "m3", "baseline_media_12m": "m12"}
+SIMPLICIDADE = list(BASELINES) + ["ridge_log", "hist_gradient_boosting_poisson", "floresta_aleatoria",
+                                   "media_boosting_floresta"]
+
+
+# ---------------------------------------------------------------- candidatos
+class RidgeLog(RegressorMixin, BaseEstimator):
+    """Ridge (uma 'reta' com freio) em escala log: as vendas variam de 0,1 a milhares por dia.
+
+    Prevê a VARIAÇÃO em relação à média dos últimos 3 meses: log(1+y) - log(1+m3). Na 1ª versão ela
+    previa o nível log(1+y) direto; os pesos das várias defasagens somavam mais que 1 e os produtos
+    grandes saíam ~2,4x acima do real (viés de +169% na validação)."""
+
+    def __init__(self, features):
+        self.features = features
+
+    def fit(self, X, y):
+        # % de promoção já está entre 0 e 1 e é quase sempre 0: padronizada, um mês com 100% de promoção
+        # virava 36 desvios-padrão e, em log, multiplicava a previsão por milhares. Fica sem padronizar.
+        promo = [f for f in self.features if f.startswith("promo")]
+        outras = [f for f in self.features if f not in COLS_LOG + CATEGORICAS + promo]
+        imp = dict(strategy="median", keep_empty_features=True)
+        pre = ColumnTransformer([
+            ("log", Pipeline([("imp", SimpleImputer(**imp)), ("log", FunctionTransformer(np.log1p)),
+                              ("esc", StandardScaler())]), COLS_LOG),
+            ("promo", SimpleImputer(strategy="constant", fill_value=0, keep_empty_features=True), promo),
+            ("num", Pipeline([("imp", SimpleImputer(**imp)), ("esc", StandardScaler())]), outras),
+            ("cat", OneHotEncoder(handle_unknown="ignore"), CATEGORICAS + ["mes_alvo"])])
+        # Limitação conhecida (por isso ela costuma cair na regra R2): em log a reta prevê a MEDIANA; com
+        # previsões dispersas nos produtos grandes, voltar do log infla a soma (desigualdade de Jensen).
+        # Testamos dar peso pelo volume e o viés piorou (+108%), então ficou sem peso.
+        self.pipe_ = Pipeline([("pre", pre), ("modelo", Ridge(alpha=1.0))]).fit(X, np.log1p(y) - self._base(X))
+        return self
+
+    @staticmethod
+    def _base(X):
+        return np.log1p(np.nan_to_num(X["m3"].to_numpy()))
+
+    def predict(self, X):
+        # a variação prevista fica entre ~1/12x e ~12x a média de 3 meses: sem esse limite, combinações raras
+        # de características (ex.: lag1 alto e m3 ~0) davam variações de 8.000x no log e explodiam o total
+        variacao = np.clip(self.pipe_.predict(X), -2.5, 2.5)
+        return np.expm1(self._base(X) + variacao).clip(min=0)
+
+
+class Media(RegressorMixin, BaseEstimator):
+    """Média das previsões de vários modelos (ensemble): erros em direções opostas se compensam."""
+
+    def __init__(self, modelos):
+        self.modelos = modelos
+
+    def fit(self, X, y):
+        self.ajustados_ = [clone(m).fit(X, y) for m in self.modelos]
+        return self
+
+    def predict(self, X):
+        return np.mean([np.clip(m.predict(X), 0, None) for m in self.ajustados_], axis=0)
+
+
+def candidatos(features, n_arvores=100):
+    boosting = HistGradientBoostingRegressor(
+        loss="poisson",                       # vendas são contagens >= 0 com variância que cresce com a média
+        max_iter=250, learning_rate=0.08, max_leaf_nodes=31, min_samples_leaf=50,
+        categorical_features=CATEGORICAS, random_state=SEMENTE)
+    floresta = Pipeline([
+        ("imp", SimpleImputer(strategy="median", keep_empty_features=True)),
+        # min_samples_leaf: sem limite, a floresta de regressão estourou a memória no projeto anterior
+        ("modelo", RandomForestRegressor(n_estimators=n_arvores, min_samples_leaf=50, max_features=0.5,
+                                         n_jobs=-1, random_state=SEMENTE))])
+    return {"hist_gradient_boosting_poisson": boosting,
+            "floresta_aleatoria": floresta,
+            "ridge_log": RidgeLog(features),
+            "media_boosting_floresta": Media([boosting, floresta])}
+
+
+# ---------------------------------------------------------------- métricas
+def wape(y, p):
+    """Erro absoluto total / volume total: 'quanto do volume eu errei'. 0,05 = 5%."""
+    y, p = np.asarray(y, float), np.asarray(p, float)
+    return float(np.abs(y - p).sum() / max(y.sum(), 1e-9))
+
+
+def vies(y, p):
+    """Previsto total / real total - 1. Positivo = previu a mais (sobra estoque)."""
+    return float(np.sum(p) / max(np.sum(y), 1e-9) - 1)
+
+
+def resumo(df, col):
+    """Métricas nos níveis que interessam ao mercado. df: produto x mês, em TOTAL do mês."""
+    prod = df.groupby("item_nbr")[["y", col]].sum()
+    fam_mes = df.groupby(["family", "mes"])[["y", col]].sum()
+    fam = df.groupby("family")[["y", col]].sum()
+    return {"wape_familia_mes": wape(fam_mes.y, fam_mes[col]), "wape_familia_ano": wape(fam.y, fam[col]),
+            "wape_produto_mes": wape(df.y, df[col]), "wape_produto_ano": wape(prod.y, prod[col]),
+            "vies": vies(df.y, df[col])}
+
+
+def tabela_metricas(df, cols):
+    return pd.DataFrame({c: resumo(df, c) for c in cols}).T
+
+
+# ---------------------------------------------------------------- treinar num período e prever o seguinte
+def treinar_e_prever(d, fim_treino, nomes, horizontes, n_arvores):
+    """Treina `nomes` com alvos até `fim_treino` ('AAAA-MM') e prevê os meses fim+1 ... fim+12.
+
+    Devolve uma linha por produto x mês, com o real (y, se já aconteceu) e cada previsão, em TOTAL do mês."""
+    o = d.indice(fim_treino)
+    feats = montar(d, o, 1)[0].columns.tolist()
+    fab = candidatos(feats, n_arvores)
+    partes = []
+    for h in horizontes:
+        t0 = time.time()
+        mes = nome_mes(o + h)
+        X, y = montar(d, o, h)
+        df = pd.DataFrame({"item_nbr": X.index, "h": h, "mes": mes, "y_dia": y})
+        for b, col in BASELINES.items():
+            df[b] = np.nan_to_num(X[col].to_numpy())
+        modelos = [n for n in nomes if n in fab]
+        if modelos:
+            Xtr, ytr = tabela_treino(d, h, o)
+            for n in modelos:
+                df[n] = np.clip(clone(fab[n]).fit(Xtr, ytr).predict(X), 0, None)
+        # frequente = vendeu em >= 10 dos 12 meses até a origem
+        df["frequente"] = (d.M[d.linha(X.index), max(o - 11, 0):o + 1] > 0).sum(axis=1) >= 10
+        partes.append(df)
+        extra = f"{len(Xtr):,} linhas de treino, " if modelos else ""
+        print(f"  h={h:>2} ({mes}): {extra}{len(X):,} produtos | {time.time() - t0:.0f}s", flush=True)
+    df = pd.concat(partes, ignore_index=True).merge(d.itens[["family"]], left_on="item_nbr", right_index=True)
+    # por dia -> total do mês. Meses passados: dias que existem na base. Futuros: calendário (sem 25/12).
+    dias = df.mes.map(lambda m: d.dias_com_dados.get(m, dias_previstos(m)))
+    df["y"] = df.y_dia * dias
+    for c in list(BASELINES) + [n for n in nomes if n in fab]:
+        df[c] = df[c] * dias
+    return df
+
+
+# ---------------------------------------------------------------- 1. escolha do modelo
+def escolher_modelo(d, fim_treino, horizontes, n_arvores, saida):
+    print(f"\n=== 1. ESCOLHA DO MODELO: treino até {fim_treino}, validação nos 12 meses seguintes ===")
+    nomes = list(candidatos([], n_arvores))
+    val = treinar_e_prever(d, fim_treino, nomes, horizontes, n_arvores)
+    cols = list(BASELINES) + nomes
+    tab = tabela_metricas(val, cols)
+    tab_cerv = tabela_metricas(val[val.family == FAMILIA_CERVEJA], cols)
+    print("\nValidação, todos os produtos (menor é melhor):")
+    print(tab.round(3).to_string())
+    print(f"\nValidação, só {FAMILIA_CERVEJA}:")
+    print(tab_cerv.round(3).to_string())
+
+    # ---- aplica as regras R1..R4, registrando cada passo
+    passos = []
+    melhor_base = tab.loc[list(BASELINES), "wape_familia_mes"].idxmin()
+    passos.append(f"R1: critério = WAPE família x mês. Melhor baseline: {melhor_base} "
+                  f"({tab.loc[melhor_base, 'wape_familia_mes']:.3f}).")
+    ok = [n for n in nomes if abs(tab.loc[n, "vies"]) <= LIMITE_VIES]
+    for n in set(nomes) - set(ok):
+        passos.append(f"R2: {n} eliminado (viés {tab.loc[n, 'vies']:+.1%}, limite ±{LIMITE_VIES:.0%}).")
+    ganham = [n for n in ok if tab.loc[n, "wape_familia_mes"] < tab.loc[melhor_base, "wape_familia_mes"]]
+    for n in set(ok) - set(ganham):
+        passos.append(f"R3: {n} eliminado (WAPE {tab.loc[n, 'wape_familia_mes']:.3f} não ganha do baseline).")
+    if not ganham:
+        escolhido = melhor_base
+        passos.append(f"R3: nenhum modelo ganhou do baseline -> fica {melhor_base}.")
+    else:
+        menor = min(tab.loc[n, "wape_familia_mes"] for n in ganham)
+        empatados = [n for n in ganham if tab.loc[n, "wape_familia_mes"] - menor < EMPATE]
+        escolhido = min(empatados, key=SIMPLICIDADE.index)
+        passos.append(f"R4: dentro de {EMPATE:.3f} do menor WAPE ({menor:.3f}): {empatados} -> "
+                      f"o mais simples é {escolhido}.")
+    for p in passos:
+        print("  " + p)
+    print(f"\n>>> MODELO ESCOLHIDO: {escolhido}")
+
+    val.to_csv(saida / "validacao_produto_mes.csv.gz", index=False)
+    with open(saida / "decisao_modelo.json", "w", encoding="utf-8") as f:
+        json.dump({"fim_treino": fim_treino, "periodo_validacao": [nome_mes(d.indice(fim_treino) + h) for h in horizontes],
+                   "regras": {"criterio": "wape_familia_mes", "limite_vies": LIMITE_VIES, "empate": EMPATE,
+                              "simplicidade": SIMPLICIDADE},
+                   "metricas_validacao": tab.round(4).to_dict(orient="index"),
+                   "metricas_validacao_cerveja": tab_cerv.round(4).to_dict(orient="index"),
+                   "passos": passos, "escolhido": escolhido}, f, indent=2, ensure_ascii=False)
+    return escolhido
+
+
+# ---------------------------------------------------------------- 2. checagem
+def checar(d, escolhido, fim_treino, horizontes, n_arvores, saida):
+    print(f"\n=== 2. CHECAGEM: {escolhido} treinado até {fim_treino}, comparado com o real dos 12 meses seguintes ===")
+    chk = treinar_e_prever(d, fim_treino, [escolhido], horizontes, n_arvores)
+    o = d.indice(fim_treino)
+    novos = np.where(d.primeira > o)[0]
+    vol_novos = sum(np.nansum(d.M[novos, o + h]) * d.dias_com_dados[nome_mes(o + h)] for h in horizontes)
+    cols = list(dict.fromkeys(["baseline_mesmo_mes_ano_anterior", escolhido]))   # sem repetir se for o baseline
+
+    grupos = {"todos": chk, "frequentes": chk[chk.frequente], "raros": chk[~chk.frequente],
+              "cerveja": chk[chk.family == FAMILIA_CERVEJA]}
+    metricas = {g: tabela_metricas(df, cols).round(4).to_dict(orient="index") for g, df in grupos.items()}
+    for g, df in grupos.items():
+        print(f"\n{g} ({df.item_nbr.nunique()} produtos, {df.y.sum() / chk.y.sum():.1%} do volume):")
+        print(tabela_metricas(df, cols).round(3).to_string())
+
+    # real x previsto mês a mês (todas as famílias e só cerveja)
+    def mes_a_mes(df):
+        m = df.groupby("mes")[["y", escolhido]].sum().rename(columns={"y": "real", escolhido: "previsto"})
+        m["erro_%"] = (m.previsto / m.real - 1) * 100
+        return m.round(1)
+    total, cerv = mes_a_mes(chk), mes_a_mes(chk[chk.family == FAMILIA_CERVEJA])
+    print("\nReal x previsto por mês (todos os produtos):")
+    print(total.to_string())
+    print(f"\nReal x previsto por mês ({FAMILIA_CERVEJA}):")
+    print(cerv.to_string())
+    fam = chk.groupby("family")[["y", escolhido]].sum()
+    fam["erro_%"] = (fam[escolhido] / fam.y - 1) * 100
+    print("\nReal x previsto no ano, por família (maiores erros em %):")
+    print(fam.reindex(fam["erro_%"].abs().sort_values(ascending=False).index).head(10).round(1).to_string())
+
+    w_mod = resumo(chk, escolhido)["wape_familia_mes"]
+    w_base = resumo(chk, "baseline_mesmo_mes_ano_anterior")["wape_familia_mes"]
+    aprovado = bool(w_mod <= w_base)
+    print(f"\nprodutos lançados depois de {fim_treino} (sem previsão): {len(novos)} = {vol_novos / chk.y.sum():.1%} do volume")
+    print(f">>> CHECAGEM: WAPE família x mês {w_mod:.3f} vs sazonal ingênuo {w_base:.3f} -> "
+          f"{'APROVADO' if aprovado else 'REPROVADO (o baseline foi melhor)'}")
+
+    chk.to_csv(saida / "checagem_produto_mes.csv.gz", index=False)
+    total.to_csv(saida / "checagem_real_x_previsto_mes.csv")
+    cerv.to_csv(saida / "checagem_real_x_previsto_cerveja.csv")
+    fam.round(1).to_csv(saida / "checagem_real_x_previsto_familia.csv")
+    with open(saida / "checagem.json", "w", encoding="utf-8") as f:
+        json.dump({"modelo": escolhido, "fim_treino": fim_treino, "aprovado": aprovado, "metricas": metricas,
+                   "frac_volume_lancamentos": float(vol_novos / chk.y.sum())}, f, indent=2, ensure_ascii=False)
+    _grafico_checagem(chk, escolhido, saida)
+    return aprovado
+
+
+def _grafico_checagem(chk, escolhido, saida):
+    fig, ax = plt.subplots(1, 2, figsize=(13, 4.5))
+    for a, df, titulo in [(ax[0], chk, "todos os produtos"), (ax[1], chk[chk.family == FAMILIA_CERVEJA], FAMILIA_CERVEJA)]:
+        m = df.groupby("mes")[["y", escolhido, "baseline_mesmo_mes_ano_anterior"]].sum() / 1000
+        a.plot(m.index, m.y, "k-o", label="real")
+        a.plot(m.index, m[escolhido], "o-", label=f"previsto ({escolhido})")
+        a.plot(m.index, m.baseline_mesmo_mes_ano_anterior, "--", label="mesmo mês do ano anterior")
+        a.set_title(f"Checagem: {titulo} (mil unidades)")
+        a.tick_params(axis="x", rotation=60)
+        a.grid(alpha=.3)
+        a.legend(fontsize=8)
+    fig.tight_layout()
+    fig.savefig(saida / "checagem_real_x_previsto.png", dpi=130)
+    plt.close(fig)
+
+
+# ---------------------------------------------------------------- 3. previsão do futuro
+def prever_futuro(d, escolhido, horizontes, n_arvores, saida):
+    fim = d.lista[-1]
+    print(f"\n=== 3. PREVISÃO: {escolhido} treinado com todo o histórico (até {fim}) ===")
+    prev = treinar_e_prever(d, fim, [escolhido], horizontes, n_arvores)
+    prev = prev[["item_nbr", "family", "mes", "h", escolhido]].rename(columns={escolhido: "previsao_mes"})
+    prev["previsao_mes"] = prev.previsao_mes.round(1)
+    fam = prev.groupby(["family", "mes"], as_index=False).previsao_mes.sum()
+    prev.to_csv(saida / "previsao_produtos_12m.csv", index=False)
+    fam.to_csv(saida / "previsao_familias_12m.csv", index=False)
+    cerv = fam[fam.family == FAMILIA_CERVEJA].set_index("mes").previsao_mes
+    print(f"\n{FAMILIA_CERVEJA}, previsão por mês:")
+    print(cerv.round(0).to_string())
+
+    hist = pd.read_csv("dados_favorita/agregados/familia_mes.csv")
+    hist = hist[(hist.family == FAMILIA_CERVEJA) & hist.completo].set_index("mes").vendas_liquidas
+    fig, ax = plt.subplots(figsize=(12, 4.5))
+    ax.plot(pd.PeriodIndex(hist.index, freq="M").to_timestamp(), hist / 1000, "k-", label="real")
+    ax.plot(pd.PeriodIndex(cerv.index, freq="M").to_timestamp(), cerv / 1000, "s-", label=f"previsão ({escolhido})")
+    ax.set_title(f"{FAMILIA_CERVEJA}: unidades por mês (mil)")
+    ax.grid(alpha=.3)
+    ax.legend()
+    fig.tight_layout()
+    fig.savefig(saida / "previsao_cerveja_12m.png", dpi=130)
+    plt.close(fig)
