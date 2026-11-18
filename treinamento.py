@@ -313,7 +313,9 @@ def prever_futuro(d, escolhido, horizontes, n_arvores, saida):
     print(cerv.round(0).to_string())
 
     hist = pd.read_csv("dados_favorita/agregados/familia_mes.csv")
-    hist = hist[(hist.family == FAMILIA_CERVEJA) & hist.completo].set_index("mes").vendas_liquidas
+    # só fica de fora ago/2017 (15 dias). Não usar a coluna "completo": dezembro tem 30 dias na base (falta o
+    # 25/12) e sumiria do gráfico justamente o pico da cerveja
+    hist = hist[(hist.family == FAMILIA_CERVEJA) & (hist.dias_com_dados >= 28)].set_index("mes").vendas_liquidas
     fig, ax = plt.subplots(figsize=(12, 4.5))
     ax.plot(pd.PeriodIndex(hist.index, freq="M").to_timestamp(), hist / 1000, "k-", label="real")
     ax.plot(pd.PeriodIndex(cerv.index, freq="M").to_timestamp(), cerv / 1000, "s-", label=f"previsão ({escolhido})")
