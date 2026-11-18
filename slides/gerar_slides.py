@@ -26,6 +26,7 @@ MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "
 NOMES = {"baseline_mesmo_mes_ano_anterior": "Baseline: mesmo mês do ano anterior",
          "baseline_media_3m": "Baseline: média dos últimos 3 meses",
          "baseline_media_12m": "Baseline: média dos últimos 12 meses",
+         "baseline_sazonal_familia": "Baseline: nível 3 meses × época da família",
          "hist_gradient_boosting_poisson": "Gradient boosting (Poisson)",
          "floresta_aleatoria": "Floresta aleatória", "ridge_log": "Ridge em log",
          "media_boosting_floresta": "Média boosting + floresta"}
@@ -165,6 +166,20 @@ prod = pd.concat(partes).groupby(["mes", "item_nbr"]).sum()''')}
       </div>
       <div class="faixa">Solução: tudo em <b>vendas por dia</b> do mês. Fevereiro, dezembro e ago/2017 ficam comparáveis aos outros meses.</div>""",
         "Pipeline")
+    add("Pipeline · Meses sem registro não são venda zero", f"""
+      <div class="duas larga-esq"><div>{codigo('''
+F = vendas por dia de cada família x mês
+med = mediana móvel de 13 meses
+buraco = F < 0.5 * med            # LIMITE_BURACO
+M[produtos da família, mês do buraco] = NaN   # "sem dado"
+# NaN sai das médias e defasagens e não vira alvo de treino''')}
+        <p class="arquivo">pipeline.py · Dados._marcar_buracos()</p></div>
+        <div><h3 class="ruim">O que achamos (depois da 1ª rodada)</h3><ul>
+          <li>PRODUCE, PET SUPPLIES, CELEBRATION e outras: <b>vazias de jan a mai/2015</b> e em jun/2014</li>
+          <li>BEVERAGES alternava ~70 mil e ~140 mil por dia em 2014</li>
+          <li>Lidos como zero, estragaram defasagens e alvos. A "média de 3 meses" ganhou de todos os modelos.</li></ul>
+          <p class="nota">Limitação: em famílias muito sazonais ou pequenas (material escolar, eletrodomésticos), um vale real às vezes é marcado como buraco.</p></div></div>
+      <div class="faixa">A mesma lição do Instacart, de novo: <b>olhar o volume por mês antes de modelar.</b></div>""", "Pipeline")
 
     # 8-10. exploração
     ano = ""
@@ -196,11 +211,12 @@ prod = pd.concat(partes).groupby(["mes", "item_nbr"]).sum()''')}
     # 11-13. metodologia
     add("Metodologia · Três períodos, sempre em ordem no tempo", """
       <div class="linha-tempo">
-        <div class="lt-linha"><span class="lt treino" style="flex:32">treino da escolha<br>2013-01 → 2015-08</span><span class="lt valid" style="flex:12">VALIDAÇÃO<br>escolhe o modelo</span><span class="lt vazio" style="flex:24"></span></div>
+        <div class="lt-linha"><span class="lt treino" style="flex:20">treino escolha 1<br>→ 2014-08</span><span class="lt valid" style="flex:12">VALIDAÇÃO 1</span><span class="lt vazio" style="flex:36"></span></div>
+        <div class="lt-linha"><span class="lt treino" style="flex:32">treino escolha 2<br>2013-01 → 2015-08</span><span class="lt valid" style="flex:12">VALIDAÇÃO 2<br>escolhe o modelo</span><span class="lt vazio" style="flex:24"></span></div>
         <div class="lt-linha"><span class="lt treino" style="flex:44">treino da checagem<br>2013-01 → 2016-08</span><span class="lt check" style="flex:12">CHECAGEM<br>previu certo?</span><span class="lt vazio" style="flex:12"></span></div>
         <div class="lt-linha"><span class="lt treino" style="flex:56">treino final · 2013-01 → 2017-08</span><span class="lt futuro" style="flex:12">PREVISÃO<br>set/17 → ago/18</span></div>
       </div>
-      <div class="duas"><div><h3>Sem embaralhar datas</h3><p>O modelo só vê o passado. A checagem é um ano que <b>nem o modelo nem a escolha</b> viram.</p></div>
+      <div class="duas"><div><h3>Sem embaralhar datas</h3><p>O modelo só vê o passado. A escolha usa <b>dois anos</b> de validação (um ano atípico não decide sozinho). A checagem é um ano que <b>nem o modelo nem a escolha</b> viram.</p></div>
       <div><h3>Previsão direta</h3><p>Um modelo por distância (1 a 12 meses). O modelo de h = 3 aprende "daqui a 3 meses"; os erros não se acumulam.</p></div></div>""",
         "Metodologia")
     add("Metodologia · O que o modelo sabe na origem", f"""
@@ -221,7 +237,8 @@ X = pd.DataFrame({
         "Metodologia")
     add("Metodologia · Candidatos e baselines", """
       <div class="duas"><div><h3>Baselines (regras simples)</h3><ul>
-        <li><b>Mesmo mês do ano anterior</b> (sazonal ingênuo)</li><li><b>Média dos últimos 3 meses</b></li><li><b>Média dos últimos 12 meses</b></li></ul>
+        <li><b>Mesmo mês do ano anterior</b> (sazonal ingênuo)</li><li><b>Média dos últimos 3 meses</b></li><li><b>Média dos últimos 12 meses</b></li>
+        <li><b>Nível de 3 meses × época da família</b> (índice sazonal do ano anterior)</li></ul>
         <p>O modelo só vale a pena se ganhar delas.</p></div>
       <div><h3>Modelos</h3><ul>
         <li><b>Gradient boosting, perda Poisson</b>: vendas são contagens ≥ 0</li>
@@ -246,7 +263,8 @@ escolhido = melhor_base if not ganham else \\
         t.index = [NOMES.get(i, i) for i in t.index]
         passos = "".join(f"<li>{html.escape(p)}</li>" for p in dec["passos"])
         corpo = f"""<div class="duas larga-esq"><div>{tabela(t, NOMES.get(dec['escolhido']))}
-          <p class="nota">Validação: {dec['periodo_validacao'][0]} a {dec['periodo_validacao'][-1]}.</p></div>
+          <p class="nota">Validação: {" e ".join(f"{a} a {b}" for a, b in dec['periodos_validacao'])} (juntas).
+          {len(dec['buracos_de_registro'])} família×mês tratados como buraco de registro.</p></div>
           <div>{regras}<p class="arquivo">treinamento.py · escolher_modelo()</p><ol class="passos">{passos}</ol>
           <div class="escolhido">Escolhido: <b>{html.escape(NOMES.get(dec['escolhido'], dec['escolhido']))}</b></div></div></div>"""
     else:
@@ -257,12 +275,12 @@ escolhido = melhor_base if not ganham else \\
     chk = ler_json("checagem.json")
     if chk and (MOD / "checagem_real_x_previsto_cerveja.csv").exists():
         m = chk["metricas"]
-        mod, base = chk["modelo"], "baseline_mesmo_mes_ano_anterior"
+        mod, base = chk["modelo"], chk["rival"]
         def linha(g):
             return (f"<tr><th>{g}</th><td>{pct(m[g][mod]['wape_familia_mes'])}</td><td>{pct(m[g][mod]['wape_produto_mes'])}</td>"
                     f"<td>{pct(m[g][mod]['vies'])}</td><td>{pct(m[g][base]['wape_familia_mes'])}</td></tr>")
         tab = ('<table class="tab"><thead><tr><th></th><th>WAPE fam×mês</th><th>WAPE prod×mês</th><th>viés</th>'
-               '<th>sazonal ingênuo (fam×mês)</th></tr></thead><tbody>' +
+               f'<th>melhor rival: {html.escape(NOMES.get(base, base))} (fam×mês)</th></tr></thead><tbody>' +
                "".join(linha(g) for g in ["todos", "frequentes", "raros", "cerveja"]) + "</tbody></table>")
         selo = ('<div class="selo ok">APROVADO</div>' if chk["aprovado"] else '<div class="selo nok">REPROVADO</div>')
         corpo = f"""<div class="duas larga-esq"><div>{img(MOD / "checagem_real_x_previsto.png", "checagem")}</div>
@@ -298,6 +316,7 @@ escolhido = melhor_base if not ganham else \\
     # 18. erros e correções
     add("O que deu errado na fase 2 — e como corrigimos", """
       <table class="tab"><thead><tr><th>Problema</th><th>Causa</th><th>Correção</th></tr></thead><tbody>
+      <tr><td>1ª rodada: a "média de 3 meses" ganhou de tudo; dezembro da cerveja <b>−48%</b></td><td>Meses sem registro (jan–mai/2015, jun/2014) lidos como venda zero</td><td>Buracos viram NaN; baseline sazonal da família; validação em 2 anos</td></tr>
       <tr><td>Ridge com viés de <b>+169%</b></td><td>% de promoção é quase sempre 0; padronizada, 100% virava 36 desvios-padrão → em log, ×milhares</td><td>Promoção fica na escala 0–1</td></tr>
       <tr><td>Ridge ainda com ~+57%</td><td>Em log a reta prevê a mediana; voltar do log infla a soma (Jensen). Peso por volume piorou (+108%)</td><td>Mantida como candidata; a regra R2 elimina</td></tr>
       <tr><td>"Crescimento" de 1.000×</td><td>Produto que quase não vendia e passou a vender</td><td>Limitado a 0–5</td></tr>
