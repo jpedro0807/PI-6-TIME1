@@ -1,0 +1,958 @@
+{
+  "fins_treino": [
+    "2014-08",
+    "2015-08"
+  ],
+  "periodos_validacao": [
+    [
+      "2014-09",
+      "2015-08"
+    ],
+    [
+      "2015-09",
+      "2016-08"
+    ]
+  ],
+  "buracos_de_registro": [
+    "BABY CARE 2015-01",
+    "BABY CARE 2015-02",
+    "BABY CARE 2015-03",
+    "BABY CARE 2015-04",
+    "BABY CARE 2015-05",
+    "BABY CARE 2015-10",
+    "BABY CARE 2015-11",
+    "BABY CARE 2015-12",
+    "BOOKS 2017-05",
+    "BOOKS 2017-06",
+    "BOOKS 2017-07",
+    "BOOKS 2017-08",
+    "CELEBRATION 2014-06",
+    "CELEBRATION 2015-01",
+    "CELEBRATION 2015-02",
+    "CELEBRATION 2015-03",
+    "CELEBRATION 2015-04",
+    "CELEBRATION 2015-05",
+    "HOME AND KITCHEN I 2014-06",
+    "HOME AND KITCHEN I 2014-08",
+    "HOME AND KITCHEN II 2014-06",
+    "HOME AND KITCHEN II 2014-08",
+    "HOME APPLIANCES 2013-01",
+    "HOME APPLIANCES 2013-02",
+    "HOME APPLIANCES 2014-11",
+    "HOME APPLIANCES 2015-06",
+    "HOME APPLIANCES 2015-07",
+    "HOME APPLIANCES 2015-09",
+    "HOME APPLIANCES 2016-10",
+    "HOME APPLIANCES 2016-11",
+    "HOME APPLIANCES 2017-08",
+    "HOME CARE 2014-06",
+    "HOME CARE 2015-01",
+    "HOME CARE 2015-02",
+    "HOME CARE 2015-03",
+    "HOME CARE 2015-04",
+    "LADIESWEAR 2014-06",
+    "LADIESWEAR 2015-01",
+    "LADIESWEAR 2015-02",
+    "LADIESWEAR 2015-03",
+    "LADIESWEAR 2015-04",
+    "LADIESWEAR 2015-05",
+    "MAGAZINES 2014-06",
+    "MAGAZINES 2015-01",
+    "MAGAZINES 2015-02",
+    "MAGAZINES 2015-03",
+    "PET SUPPLIES 2014-06",
+    "PET SUPPLIES 2015-01",
+    "PET SUPPLIES 2015-02",
+    "PET SUPPLIES 2015-03",
+    "PET SUPPLIES 2015-04",
+    "PET SUPPLIES 2015-05",
+    "PLAYERS AND ELECTRONICS 2014-06",
+    "PLAYERS AND ELECTRONICS 2015-01",
+    "PLAYERS AND ELECTRONICS 2015-02",
+    "PLAYERS AND ELECTRONICS 2015-03",
+    "PLAYERS AND ELECTRONICS 2015-04",
+    "PLAYERS AND ELECTRONICS 2015-05",
+    "PRODUCE 2013-01",
+    "PRODUCE 2013-02",
+    "PRODUCE 2014-06",
+    "PRODUCE 2015-01",
+    "PRODUCE 2015-02",
+    "PRODUCE 2015-03",
+    "PRODUCE 2015-04",
+    "PRODUCE 2015-05",
+    "SCHOOL AND OFFICE SUPPLIES 2014-06",
+    "SCHOOL AND OFFICE SUPPLIES 2015-01",
+    "SCHOOL AND OFFICE SUPPLIES 2015-02",
+    "SCHOOL AND OFFICE SUPPLIES 2015-03",
+    "SCHOOL AND OFFICE SUPPLIES 2015-04",
+    "SCHOOL AND OFFICE SUPPLIES 2015-05",
+    "SCHOOL AND OFFICE SUPPLIES 2017-02",
+    "SCHOOL AND OFFICE SUPPLIES 2017-06"
+  ],
+  "regras": {
+    "criterio": "wape_familia_mes",
+    "limite_vies": 0.1,
+    "empate": 0.005,
+    "simplicidade": [
+      "baseline_mesmo_mes_ano_anterior",
+      "baseline_media_3m",
+      "baseline_media_12m",
+      "baseline_sazonal_familia",
+      "ridge_log",
+      "hist_gradient_boosting_poisson",
+      "floresta_aleatoria",
+      "media_boosting_floresta"
+    ]
+  },
+  "metricas_validacao": {
+    "baseline_mesmo_mes_ano_anterior": {
+      "wape_familia_mes": 0.1419,
+      "wape_familia_ano": 0.0872,
+      "wape_produto_mes": 0.2976,
+      "wape_produto_ano": 0.1632,
+      "vies": -0.087
+    },
+    "baseline_media_3m": {
+      "wape_familia_mes": 0.1227,
+      "wape_familia_ano": 0.0727,
+      "wape_produto_mes": 0.2452,
+      "wape_produto_ano": 0.1372,
+      "vies": -0.0719
+    },
+    "baseline_media_12m": {
+      "wape_familia_mes": 0.137,
+      "wape_familia_ano": 0.0918,
+      "wape_produto_mes": 0.2789,
+      "wape_produto_ano": 0.1665,
+      "vies": -0.0916
+    },
+    "baseline_sazonal_familia": {
+      "wape_familia_mes": 0.32,
+      "wape_familia_ano": 0.1243,
+      "wape_produto_mes": 0.4589,
+      "wape_produto_ano": 0.2102,
+      "vies": 0.0575
+    },
+    "hist_gradient_boosting_poisson": {
+      "wape_familia_mes": 0.1847,
+      "wape_familia_ano": 0.0996,
+      "wape_produto_mes": 0.31,
+      "wape_produto_ano": 0.161,
+      "vies": -0.091
+    },
+    "floresta_aleatoria": {
+      "wape_familia_mes": 0.1379,
+      "wape_familia_ano": 0.0744,
+      "wape_produto_mes": 0.2705,
+      "wape_produto_ano": 0.1493,
+      "vies": -0.0373
+    },
+    "ridge_log": {
+      "wape_familia_mes": 0.7343,
+      "wape_familia_ano": 0.3259,
+      "wape_produto_mes": 0.814,
+      "wape_produto_ano": 0.3832,
+      "vies": 0.1442
+    },
+    "media_boosting_floresta": {
+      "wape_familia_mes": 0.1568,
+      "wape_familia_ano": 0.0766,
+      "wape_produto_mes": 0.2813,
+      "wape_produto_ano": 0.1494,
+      "vies": -0.0642
+    }
+  },
+  "metricas_validacao_cerveja": {
+    "baseline_mesmo_mes_ano_anterior": {
+      "wape_familia_mes": 0.0632,
+      "wape_familia_ano": 0.0168,
+      "wape_produto_mes": 0.2998,
+      "wape_produto_ano": 0.1229,
+      "vies": -0.0168
+    },
+    "baseline_media_3m": {
+      "wape_familia_mes": 0.138,
+      "wape_familia_ano": 0.0595,
+      "wape_produto_mes": 0.3192,
+      "wape_produto_ano": 0.1457,
+      "vies": -0.0595
+    },
+    "baseline_media_12m": {
+      "wape_familia_mes": 0.1521,
+      "wape_familia_ano": 0.0196,
+      "wape_produto_mes": 0.3397,
+      "wape_produto_ano": 0.1262,
+      "vies": -0.0196
+    },
+    "baseline_sazonal_familia": {
+      "wape_familia_mes": 0.0945,
+      "wape_familia_ano": 0.0246,
+      "wape_produto_mes": 0.3184,
+      "wape_produto_ano": 0.131,
+      "vies": 0.0246
+    },
+    "hist_gradient_boosting_poisson": {
+      "wape_familia_mes": 0.1479,
+      "wape_familia_ano": 0.0362,
+      "wape_produto_mes": 0.3355,
+      "wape_produto_ano": 0.1206,
+      "vies": -0.0362
+    },
+    "floresta_aleatoria": {
+      "wape_familia_mes": 0.1314,
+      "wape_familia_ano": 0.0352,
+      "wape_produto_mes": 0.3158,
+      "wape_produto_ano": 0.136,
+      "vies": 0.0352
+    },
+    "ridge_log": {
+      "wape_familia_mes": 0.4598,
+      "wape_familia_ano": 0.074,
+      "wape_produto_mes": 0.5816,
+      "wape_produto_ano": 0.1374,
+      "vies": -0.074
+    },
+    "media_boosting_floresta": {
+      "wape_familia_mes": 0.1389,
+      "wape_familia_ano": 0.0005,
+      "wape_produto_mes": 0.3161,
+      "wape_produto_ano": 0.1217,
+      "vies": -0.0005
+    }
+  },
+  "metricas_validacao_por_h": {
+    "1": {
+      "baseline_mesmo_mes_ano_anterior": {
+        "wape_familia_mes": 0.1409,
+        "wape_familia_ano": 0.1348,
+        "wape_produto_mes": 0.2764,
+        "wape_produto_ano": 0.2023,
+        "vies": -0.1343
+      },
+      "baseline_media_3m": {
+        "wape_familia_mes": 0.1249,
+        "wape_familia_ano": 0.1228,
+        "wape_produto_mes": 0.2054,
+        "wape_produto_ano": 0.1798,
+        "vies": -0.1207
+      },
+      "baseline_media_12m": {
+        "wape_familia_mes": 0.1508,
+        "wape_familia_ano": 0.1488,
+        "wape_produto_mes": 0.2587,
+        "wape_produto_ano": 0.2233,
+        "vies": -0.1411
+      },
+      "baseline_sazonal_familia": {
+        "wape_familia_mes": 0.2986,
+        "wape_familia_ano": 0.1233,
+        "wape_produto_mes": 0.4,
+        "wape_produto_ano": 0.2068,
+        "vies": 0.0435
+      },
+      "hist_gradient_boosting_poisson": {
+        "wape_familia_mes": 0.1711,
+        "wape_familia_ano": 0.1663,
+        "wape_produto_mes": 0.2642,
+        "wape_produto_ano": 0.2362,
+        "vies": -0.1591
+      },
+      "floresta_aleatoria": {
+        "wape_familia_mes": 0.1275,
+        "wape_familia_ano": 0.1214,
+        "wape_produto_mes": 0.2193,
+        "wape_produto_ano": 0.1919,
+        "vies": -0.1131
+      },
+      "ridge_log": {
+        "wape_familia_mes": 0.4914,
+        "wape_familia_ano": 0.2866,
+        "wape_produto_mes": 0.5711,
+        "wape_produto_ano": 0.3475,
+        "vies": 0.1219
+      },
+      "media_boosting_floresta": {
+        "wape_familia_mes": 0.1487,
+        "wape_familia_ano": 0.1431,
+        "wape_produto_mes": 0.2381,
+        "wape_produto_ano": 0.2115,
+        "vies": -0.1361
+      }
+    },
+    "2": {
+      "baseline_mesmo_mes_ano_anterior": {
+        "wape_familia_mes": 0.1314,
+        "wape_familia_ano": 0.1287,
+        "wape_produto_mes": 0.2705,
+        "wape_produto_ano": 0.1947,
+        "vies": -0.1284
+      },
+      "baseline_media_3m": {
+        "wape_familia_mes": 0.1048,
+        "wape_familia_ano": 0.0966,
+        "wape_produto_mes": 0.2094,
+        "wape_produto_ano": 0.1725,
+        "vies": -0.0946
+      },
+      "baseline_media_12m": {
+        "wape_familia_mes": 0.1305,
+        "wape_familia_ano": 0.1223,
+        "wape_produto_mes": 0.2542,
+        "wape_produto_ano": 0.2112,
+        "vies": -0.1156
+      },
+      "baseline_sazonal_familia": {
+        "wape_familia_mes": 0.2423,
+        "wape_familia_ano": 0.0815,
+        "wape_produto_mes": 0.3509,
+        "wape_produto_ano": 0.1713,
+        "vies": -0.0171
+      },
+      "hist_gradient_boosting_poisson": {
+        "wape_familia_mes": 0.1941,
+        "wape_familia_ano": 0.1592,
+        "wape_produto_mes": 0.2901,
+        "wape_produto_ano": 0.2345,
+        "vies": -0.1547
+      },
+      "floresta_aleatoria": {
+        "wape_familia_mes": 0.1456,
+        "wape_familia_ano": 0.1278,
+        "wape_produto_mes": 0.2484,
+        "wape_produto_ano": 0.206,
+        "vies": -0.1031
+      },
+      "ridge_log": {
+        "wape_familia_mes": 1.0416,
+        "wape_familia_ano": 0.878,
+        "wape_produto_mes": 1.1519,
+        "wape_produto_ano": 0.9619,
+        "vies": 0.8004
+      },
+      "media_boosting_floresta": {
+        "wape_familia_mes": 0.1689,
+        "wape_familia_ano": 0.1432,
+        "wape_produto_mes": 0.2657,
+        "wape_produto_ano": 0.2177,
+        "vies": -0.1289
+      }
+    },
+    "3": {
+      "baseline_mesmo_mes_ano_anterior": {
+        "wape_familia_mes": 0.1278,
+        "wape_familia_ano": 0.1165,
+        "wape_produto_mes": 0.2843,
+        "wape_produto_ano": 0.1945,
+        "vies": -0.1146
+      },
+      "baseline_media_3m": {
+        "wape_familia_mes": 0.12,
+        "wape_familia_ano": 0.1055,
+        "wape_produto_mes": 0.2281,
+        "wape_produto_ano": 0.1823,
+        "vies": -0.0969
+      },
+      "baseline_media_12m": {
+        "wape_familia_mes": 0.1428,
+        "wape_familia_ano": 0.1267,
+        "wape_produto_mes": 0.2581,
+        "wape_produto_ano": 0.2099,
+        "vies": -0.1178
+      },
+      "baseline_sazonal_familia": {
+        "wape_familia_mes": 0.2258,
+        "wape_familia_ano": 0.0639,
+        "wape_produto_mes": 0.3464,
+        "wape_produto_ano": 0.1874,
+        "vies": -0.0097
+      },
+      "hist_gradient_boosting_poisson": {
+        "wape_familia_mes": 0.2091,
+        "wape_familia_ano": 0.1754,
+        "wape_produto_mes": 0.3118,
+        "wape_produto_ano": 0.2495,
+        "vies": -0.1528
+      },
+      "floresta_aleatoria": {
+        "wape_familia_mes": 0.1436,
+        "wape_familia_ano": 0.1118,
+        "wape_produto_mes": 0.244,
+        "wape_produto_ano": 0.1873,
+        "vies": -0.0711
+      },
+      "ridge_log": {
+        "wape_familia_mes": 1.3222,
+        "wape_familia_ano": 1.1005,
+        "wape_produto_mes": 1.4104,
+        "wape_produto_ano": 1.1773,
+        "vies": 0.9864
+      },
+      "media_boosting_floresta": {
+        "wape_familia_mes": 0.1748,
+        "wape_familia_ano": 0.143,
+        "wape_produto_mes": 0.2724,
+        "wape_produto_ano": 0.2121,
+        "vies": -0.112
+      }
+    },
+    "4": {
+      "baseline_mesmo_mes_ano_anterior": {
+        "wape_familia_mes": 0.1187,
+        "wape_familia_ano": 0.105,
+        "wape_produto_mes": 0.2718,
+        "wape_produto_ano": 0.1917,
+        "vies": -0.1036
+      },
+      "baseline_media_3m": {
+        "wape_familia_mes": 0.2373,
+        "wape_familia_ano": 0.235,
+        "wape_produto_mes": 0.321,
+        "wape_produto_ano": 0.2863,
+        "vies": -0.2314
+      },
+      "baseline_media_12m": {
+        "wape_familia_mes": 0.254,
+        "wape_familia_ano": 0.251,
+        "wape_produto_mes": 0.3383,
+        "wape_produto_ano": 0.3033,
+        "vies": -0.2492
+      },
+      "baseline_sazonal_familia": {
+        "wape_familia_mes": 0.1761,
+        "wape_familia_ano": 0.0834,
+        "wape_produto_mes": 0.4228,
+        "wape_produto_ano": 0.3225,
+        "vies": -0.0263
+      },
+      "hist_gradient_boosting_poisson": {
+        "wape_familia_mes": 0.398,
+        "wape_familia_ano": 0.3679,
+        "wape_produto_mes": 0.4925,
+        "wape_produto_ano": 0.4178,
+        "vies": -0.3576
+      },
+      "floresta_aleatoria": {
+        "wape_familia_mes": 0.2002,
+        "wape_familia_ano": 0.1836,
+        "wape_produto_mes": 0.3622,
+        "wape_produto_ano": 0.3124,
+        "vies": -0.1406
+      },
+      "ridge_log": {
+        "wape_familia_mes": 1.494,
+        "wape_familia_ano": 0.9972,
+        "wape_produto_mes": 1.5942,
+        "wape_produto_ano": 1.1247,
+        "vies": 0.7779
+      },
+      "media_boosting_floresta": {
+        "wape_familia_mes": 0.2954,
+        "wape_familia_ano": 0.2712,
+        "wape_produto_mes": 0.4047,
+        "wape_produto_ano": 0.3374,
+        "vies": -0.2491
+      }
+    },
+    "5": {
+      "baseline_mesmo_mes_ano_anterior": {
+        "wape_familia_mes": 0.1567,
+        "wape_familia_ano": 0.0462,
+        "wape_produto_mes": 0.3277,
+        "wape_produto_ano": 0.1603,
+        "vies": -0.0443
+      },
+      "baseline_media_3m": {
+        "wape_familia_mes": 0.0556,
+        "wape_familia_ano": 0.0457,
+        "wape_produto_mes": 0.199,
+        "wape_produto_ano": 0.1651,
+        "vies": 0.0072
+      },
+      "baseline_media_12m": {
+        "wape_familia_mes": 0.0851,
+        "wape_familia_ano": 0.0434,
+        "wape_produto_mes": 0.2343,
+        "wape_produto_ano": 0.1601,
+        "vies": -0.0112
+      },
+      "baseline_sazonal_familia": {
+        "wape_familia_mes": 1.1662,
+        "wape_familia_ano": 1.0193,
+        "wape_produto_mes": 1.2586,
+        "wape_produto_ano": 1.1289,
+        "vies": 1.0006
+      },
+      "hist_gradient_boosting_poisson": {
+        "wape_familia_mes": 0.1241,
+        "wape_familia_ano": 0.0483,
+        "wape_produto_mes": 0.2705,
+        "wape_produto_ano": 0.1666,
+        "vies": -0.006
+      },
+      "floresta_aleatoria": {
+        "wape_familia_mes": 0.1097,
+        "wape_familia_ano": 0.043,
+        "wape_produto_mes": 0.24,
+        "wape_produto_ano": 0.1624,
+        "vies": 0.0224
+      },
+      "ridge_log": {
+        "wape_familia_mes": 0.4339,
+        "wape_familia_ano": 0.4019,
+        "wape_produto_mes": 0.5386,
+        "wape_produto_ano": 0.4691,
+        "vies": 0.0357
+      },
+      "media_boosting_floresta": {
+        "wape_familia_mes": 0.1096,
+        "wape_familia_ano": 0.039,
+        "wape_produto_mes": 0.2472,
+        "wape_produto_ano": 0.1524,
+        "vies": 0.0082
+      }
+    },
+    "6": {
+      "baseline_mesmo_mes_ano_anterior": {
+        "wape_familia_mes": 0.1068,
+        "wape_familia_ano": 0.083,
+        "wape_produto_mes": 0.2799,
+        "wape_produto_ano": 0.2186,
+        "vies": -0.0799
+      },
+      "baseline_media_3m": {
+        "wape_familia_mes": 0.0586,
+        "wape_familia_ano": 0.0381,
+        "wape_produto_mes": 0.208,
+        "wape_produto_ano": 0.1666,
+        "vies": 0.0167
+      },
+      "baseline_media_12m": {
+        "wape_familia_mes": 0.0797,
+        "wape_familia_ano": 0.0229,
+        "wape_produto_mes": 0.2437,
+        "wape_produto_ano": 0.169,
+        "vies": -0.0023
+      },
+      "baseline_sazonal_familia": {
+        "wape_familia_mes": 0.2375,
+        "wape_familia_ano": 0.1839,
+        "wape_produto_mes": 0.3415,
+        "wape_produto_ano": 0.2704,
+        "vies": -0.1509
+      },
+      "hist_gradient_boosting_poisson": {
+        "wape_familia_mes": 0.0988,
+        "wape_familia_ano": 0.0731,
+        "wape_produto_mes": 0.2347,
+        "wape_produto_ano": 0.1892,
+        "vies": -0.0349
+      },
+      "floresta_aleatoria": {
+        "wape_familia_mes": 0.0747,
+        "wape_familia_ano": 0.0487,
+        "wape_produto_mes": 0.2185,
+        "wape_produto_ano": 0.1626,
+        "vies": 0.0193
+      },
+      "ridge_log": {
+        "wape_familia_mes": 0.2328,
+        "wape_familia_ano": 0.1939,
+        "wape_produto_mes": 0.3246,
+        "wape_produto_ano": 0.2484,
+        "vies": -0.1071
+      },
+      "media_boosting_floresta": {
+        "wape_familia_mes": 0.0841,
+        "wape_familia_ano": 0.0589,
+        "wape_produto_mes": 0.2211,
+        "wape_produto_ano": 0.1694,
+        "vies": -0.0078
+      }
+    },
+    "7": {
+      "baseline_mesmo_mes_ano_anterior": {
+        "wape_familia_mes": 0.1689,
+        "wape_familia_ano": 0.0257,
+        "wape_produto_mes": 0.351,
+        "wape_produto_ano": 0.1877,
+        "vies": 0.0215
+      },
+      "baseline_media_3m": {
+        "wape_familia_mes": 0.0842,
+        "wape_familia_ano": 0.039,
+        "wape_produto_mes": 0.2179,
+        "wape_produto_ano": 0.1694,
+        "vies": 0.0231
+      },
+      "baseline_media_12m": {
+        "wape_familia_mes": 0.0985,
+        "wape_familia_ano": 0.0215,
+        "wape_produto_mes": 0.2529,
+        "wape_produto_ano": 0.1758,
+        "vies": 0.0044
+      },
+      "baseline_sazonal_familia": {
+        "wape_familia_mes": 0.6879,
+        "wape_familia_ano": 0.5601,
+        "wape_produto_mes": 0.7843,
+        "wape_produto_ano": 0.672,
+        "vies": 0.5596
+      },
+      "hist_gradient_boosting_poisson": {
+        "wape_familia_mes": 0.1543,
+        "wape_familia_ano": 0.12,
+        "wape_produto_mes": 0.2894,
+        "wape_produto_ano": 0.2127,
+        "vies": 0.0333
+      },
+      "floresta_aleatoria": {
+        "wape_familia_mes": 0.0987,
+        "wape_familia_ano": 0.0681,
+        "wape_produto_mes": 0.2373,
+        "wape_produto_ano": 0.1737,
+        "vies": 0.0673
+      },
+      "ridge_log": {
+        "wape_familia_mes": 0.408,
+        "wape_familia_ano": 0.4035,
+        "wape_produto_mes": 0.519,
+        "wape_produto_ano": 0.4787,
+        "vies": 0.0985
+      },
+      "media_boosting_floresta": {
+        "wape_familia_mes": 0.1067,
+        "wape_familia_ano": 0.0681,
+        "wape_produto_mes": 0.2459,
+        "wape_produto_ano": 0.1755,
+        "vies": 0.0503
+      }
+    },
+    "8": {
+      "baseline_mesmo_mes_ano_anterior": {
+        "wape_familia_mes": 0.1549,
+        "wape_familia_ano": 0.1503,
+        "wape_produto_mes": 0.312,
+        "wape_produto_ano": 0.253,
+        "vies": -0.1463
+      },
+      "baseline_media_3m": {
+        "wape_familia_mes": 0.0939,
+        "wape_familia_ano": 0.0634,
+        "wape_produto_mes": 0.237,
+        "wape_produto_ano": 0.1921,
+        "vies": -0.0525
+      },
+      "baseline_media_12m": {
+        "wape_familia_mes": 0.1209,
+        "wape_familia_ano": 0.0799,
+        "wape_produto_mes": 0.2781,
+        "wape_produto_ano": 0.2062,
+        "vies": -0.0699
+      },
+      "baseline_sazonal_familia": {
+        "wape_familia_mes": 0.2505,
+        "wape_familia_ano": 0.2338,
+        "wape_produto_mes": 0.3573,
+        "wape_produto_ano": 0.2975,
+        "vies": -0.2247
+      },
+      "hist_gradient_boosting_poisson": {
+        "wape_familia_mes": 0.1216,
+        "wape_familia_ano": 0.0812,
+        "wape_produto_mes": 0.2643,
+        "wape_produto_ano": 0.1958,
+        "vies": -0.0384
+      },
+      "floresta_aleatoria": {
+        "wape_familia_mes": 0.0895,
+        "wape_familia_ano": 0.0449,
+        "wape_produto_mes": 0.2502,
+        "wape_produto_ano": 0.1901,
+        "vies": -0.0162
+      },
+      "ridge_log": {
+        "wape_familia_mes": 0.5034,
+        "wape_familia_ano": 0.5034,
+        "wape_produto_mes": 0.5383,
+        "wape_produto_ano": 0.5247,
+        "vies": -0.4871
+      },
+      "media_boosting_floresta": {
+        "wape_familia_mes": 0.1039,
+        "wape_familia_ano": 0.0611,
+        "wape_produto_mes": 0.2511,
+        "wape_produto_ano": 0.1875,
+        "vies": -0.0273
+      }
+    },
+    "9": {
+      "baseline_mesmo_mes_ano_anterior": {
+        "wape_familia_mes": 0.1238,
+        "wape_familia_ano": 0.1027,
+        "wape_produto_mes": 0.2916,
+        "wape_produto_ano": 0.2248,
+        "vies": -0.1018
+      },
+      "baseline_media_3m": {
+        "wape_familia_mes": 0.0672,
+        "wape_familia_ano": 0.0498,
+        "wape_produto_mes": 0.2136,
+        "wape_produto_ano": 0.1644,
+        "vies": -0.0486
+      },
+      "baseline_media_12m": {
+        "wape_familia_mes": 0.0762,
+        "wape_familia_ano": 0.0721,
+        "wape_produto_mes": 0.2468,
+        "wape_produto_ano": 0.194,
+        "vies": -0.0666
+      },
+      "baseline_sazonal_familia": {
+        "wape_familia_mes": 0.2019,
+        "wape_familia_ano": 0.1771,
+        "wape_produto_mes": 0.3102,
+        "wape_produto_ano": 0.2579,
+        "vies": -0.1739
+      },
+      "hist_gradient_boosting_poisson": {
+        "wape_familia_mes": 0.0989,
+        "wape_familia_ano": 0.0393,
+        "wape_produto_mes": 0.248,
+        "wape_produto_ano": 0.1843,
+        "vies": -0.0189
+      },
+      "floresta_aleatoria": {
+        "wape_familia_mes": 0.0763,
+        "wape_familia_ano": 0.0219,
+        "wape_produto_mes": 0.2268,
+        "wape_produto_ano": 0.1683,
+        "vies": -0.0023
+      },
+      "ridge_log": {
+        "wape_familia_mes": 0.4916,
+        "wape_familia_ano": 0.4884,
+        "wape_produto_mes": 0.519,
+        "wape_produto_ano": 0.504,
+        "vies": -0.4493
+      },
+      "media_boosting_floresta": {
+        "wape_familia_mes": 0.0855,
+        "wape_familia_ano": 0.0279,
+        "wape_produto_mes": 0.2302,
+        "wape_produto_ano": 0.17,
+        "vies": -0.0106
+      }
+    },
+    "10": {
+      "baseline_mesmo_mes_ano_anterior": {
+        "wape_familia_mes": 0.174,
+        "wape_familia_ano": 0.0884,
+        "wape_produto_mes": 0.3311,
+        "wape_produto_ano": 0.2349,
+        "vies": -0.0813
+      },
+      "baseline_media_3m": {
+        "wape_familia_mes": 0.1587,
+        "wape_familia_ano": 0.0761,
+        "wape_produto_mes": 0.2924,
+        "wape_produto_ano": 0.2081,
+        "vies": -0.0663
+      },
+      "baseline_media_12m": {
+        "wape_familia_mes": 0.145,
+        "wape_familia_ano": 0.1045,
+        "wape_produto_mes": 0.3206,
+        "wape_produto_ano": 0.2565,
+        "vies": -0.088
+      },
+      "baseline_sazonal_familia": {
+        "wape_familia_mes": 0.1895,
+        "wape_familia_ano": 0.0908,
+        "wape_produto_mes": 0.3454,
+        "wape_produto_ano": 0.2433,
+        "vies": -0.0765
+      },
+      "hist_gradient_boosting_poisson": {
+        "wape_familia_mes": 0.2088,
+        "wape_familia_ano": 0.0783,
+        "wape_produto_mes": 0.3406,
+        "wape_produto_ano": 0.2176,
+        "vies": -0.018
+      },
+      "floresta_aleatoria": {
+        "wape_familia_mes": 0.183,
+        "wape_familia_ano": 0.1117,
+        "wape_produto_mes": 0.3209,
+        "wape_produto_ano": 0.2303,
+        "vies": -0.0234
+      },
+      "ridge_log": {
+        "wape_familia_mes": 0.706,
+        "wape_familia_ano": 0.3968,
+        "wape_produto_mes": 0.784,
+        "wape_produto_ano": 0.4377,
+        "vies": -0.0538
+      },
+      "media_boosting_floresta": {
+        "wape_familia_mes": 0.1948,
+        "wape_familia_ano": 0.0937,
+        "wape_produto_mes": 0.3244,
+        "wape_produto_ano": 0.2185,
+        "vies": -0.0207
+      }
+    },
+    "11": {
+      "baseline_mesmo_mes_ano_anterior": {
+        "wape_familia_mes": 0.0575,
+        "wape_familia_ano": 0.0178,
+        "wape_produto_mes": 0.2233,
+        "wape_produto_ano": 0.1513,
+        "vies": -0.0029
+      },
+      "baseline_media_3m": {
+        "wape_familia_mes": 0.1393,
+        "wape_familia_ano": 0.0734,
+        "wape_produto_mes": 0.281,
+        "wape_produto_ano": 0.1962,
+        "vies": -0.0674
+      },
+      "baseline_media_12m": {
+        "wape_familia_mes": 0.1386,
+        "wape_familia_ano": 0.1017,
+        "wape_produto_mes": 0.3113,
+        "wape_produto_ano": 0.2506,
+        "vies": -0.0891
+      },
+      "baseline_sazonal_familia": {
+        "wape_familia_mes": 0.0682,
+        "wape_familia_ano": 0.0219,
+        "wape_produto_mes": 0.339,
+        "wape_produto_ano": 0.2516,
+        "vies": 0.0041
+      },
+      "hist_gradient_boosting_poisson": {
+        "wape_familia_mes": 0.174,
+        "wape_familia_ano": 0.0626,
+        "wape_produto_mes": 0.32,
+        "wape_produto_ano": 0.2004,
+        "vies": -0.0168
+      },
+      "floresta_aleatoria": {
+        "wape_familia_mes": 0.1558,
+        "wape_familia_ano": 0.0983,
+        "wape_produto_mes": 0.3032,
+        "wape_produto_ano": 0.2127,
+        "vies": -0.0125
+      },
+      "ridge_log": {
+        "wape_familia_mes": 0.6819,
+        "wape_familia_ano": 0.2859,
+        "wape_produto_mes": 0.745,
+        "wape_produto_ano": 0.3422,
+        "vies": -0.0444
+      },
+      "media_boosting_floresta": {
+        "wape_familia_mes": 0.1621,
+        "wape_familia_ano": 0.0778,
+        "wape_produto_mes": 0.3037,
+        "wape_produto_ano": 0.2002,
+        "vies": -0.0147
+      }
+    },
+    "12": {
+      "baseline_mesmo_mes_ano_anterior": {
+        "wape_familia_mes": 0.246,
+        "wape_familia_ano": 0.1472,
+        "wape_produto_mes": 0.3676,
+        "wape_produto_ano": 0.2482,
+        "vies": -0.1086
+      },
+      "baseline_media_3m": {
+        "wape_familia_mes": 0.1787,
+        "wape_familia_ano": 0.0772,
+        "wape_produto_mes": 0.3015,
+        "wape_produto_ano": 0.1932,
+        "vies": -0.0585
+      },
+      "baseline_media_12m": {
+        "wape_familia_mes": 0.1746,
+        "wape_familia_ano": 0.1048,
+        "wape_produto_mes": 0.3244,
+        "wape_produto_ano": 0.2466,
+        "vies": -0.0804
+      },
+      "baseline_sazonal_familia": {
+        "wape_familia_mes": 0.2375,
+        "wape_familia_ano": 0.1592,
+        "wape_produto_mes": 0.353,
+        "wape_produto_ano": 0.2567,
+        "vies": -0.1306
+      },
+      "hist_gradient_boosting_poisson": {
+        "wape_familia_mes": 0.1891,
+        "wape_familia_ano": 0.1536,
+        "wape_produto_mes": 0.3354,
+        "wape_produto_ano": 0.268,
+        "vies": -0.0688
+      },
+      "floresta_aleatoria": {
+        "wape_familia_mes": 0.2124,
+        "wape_familia_ano": 0.1395,
+        "wape_produto_mes": 0.3405,
+        "wape_produto_ano": 0.2259,
+        "vies": -0.016
+      },
+      "ridge_log": {
+        "wape_familia_mes": 0.6565,
+        "wape_familia_ano": 0.2929,
+        "wape_produto_mes": 0.7209,
+        "wape_produto_ano": 0.3569,
+        "vies": -0.2506
+      },
+      "media_boosting_floresta": {
+        "wape_familia_mes": 0.1894,
+        "wape_familia_ano": 0.1455,
+        "wape_produto_mes": 0.3264,
+        "wape_produto_ano": 0.2406,
+        "vies": -0.0424
+      }
+    }
+  },
+  "escolha_unica_1a_versao": {
+    "escolhido": "baseline_media_3m",
+    "passos": [
+      "R1: melhor baseline baseline_media_3m (0.123)",
+      "R2: ridge_log eliminado (viés +14.4%)",
+      "R3: nenhum modelo ganhou do baseline -> baseline_media_3m"
+    ]
+  },
+  "passos": [
+    "h= 1: R1: melhor baseline baseline_media_3m (0.125) | R2: hist_gradient_boosting_poisson eliminado (viés -15.9%) | R2: floresta_aleatoria eliminado (viés -11.3%) | R2: ridge_log eliminado (viés +12.2%) | R2: media_boosting_floresta eliminado (viés -13.6%) | R3: nenhum modelo ganhou do baseline -> baseline_media_3m",
+    "h= 2: R1: melhor baseline baseline_media_3m (0.105) | R2: hist_gradient_boosting_poisson eliminado (viés -15.5%) | R2: floresta_aleatoria eliminado (viés -10.3%) | R2: ridge_log eliminado (viés +80.0%) | R2: media_boosting_floresta eliminado (viés -12.9%) | R3: nenhum modelo ganhou do baseline -> baseline_media_3m",
+    "h= 3: R1: melhor baseline baseline_media_3m (0.120) | R2: hist_gradient_boosting_poisson eliminado (viés -15.3%) | R2: ridge_log eliminado (viés +98.6%) | R2: media_boosting_floresta eliminado (viés -11.2%) | R3: nenhum modelo ganhou do baseline -> baseline_media_3m",
+    "h= 4: R1: melhor baseline baseline_mesmo_mes_ano_anterior (0.119) | R2: hist_gradient_boosting_poisson eliminado (viés -35.8%) | R2: floresta_aleatoria eliminado (viés -14.1%) | R2: ridge_log eliminado (viés +77.8%) | R2: media_boosting_floresta eliminado (viés -24.9%) | R3: nenhum modelo ganhou do baseline -> baseline_mesmo_mes_ano_anterior",
+    "h= 5: R1: melhor baseline baseline_media_3m (0.056) | R3: nenhum modelo ganhou do baseline -> baseline_media_3m",
+    "h= 6: R1: melhor baseline baseline_media_3m (0.059) | R2: ridge_log eliminado (viés -10.7%) | R3: nenhum modelo ganhou do baseline -> baseline_media_3m",
+    "h= 7: R1: melhor baseline baseline_media_3m (0.084) | R3: nenhum modelo ganhou do baseline -> baseline_media_3m",
+    "h= 8: R1: melhor baseline baseline_media_3m (0.094) | R2: ridge_log eliminado (viés -48.7%) | R3: ganham do baseline ['floresta_aleatoria']; R4: empatados ['floresta_aleatoria'] -> o mais simples: floresta_aleatoria",
+    "h= 9: R1: melhor baseline baseline_media_3m (0.067) | R2: ridge_log eliminado (viés -44.9%) | R3: nenhum modelo ganhou do baseline -> baseline_media_3m",
+    "h=10: R1: melhor baseline baseline_media_12m (0.145) | R3: nenhum modelo ganhou do baseline -> baseline_media_12m",
+    "h=11: R1: melhor baseline baseline_mesmo_mes_ano_anterior (0.057) | R3: nenhum modelo ganhou do baseline -> baseline_mesmo_mes_ano_anterior",
+    "h=12: R1: melhor baseline baseline_media_12m (0.175) | R2: ridge_log eliminado (viés -25.1%) | R3: nenhum modelo ganhou do baseline -> baseline_media_12m"
+  ],
+  "escolhido": "escolhido_por_h",
+  "escolha_por_h": {
+    "1": "baseline_media_3m",
+    "2": "baseline_media_3m",
+    "3": "baseline_media_3m",
+    "4": "baseline_mesmo_mes_ano_anterior",
+    "5": "baseline_media_3m",
+    "6": "baseline_media_3m",
+    "7": "baseline_media_3m",
+    "8": "floresta_aleatoria",
+    "9": "baseline_media_3m",
+    "10": "baseline_media_12m",
+    "11": "baseline_mesmo_mes_ano_anterior",
+    "12": "baseline_media_12m"
+  }
+}
