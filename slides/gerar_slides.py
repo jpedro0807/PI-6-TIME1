@@ -29,7 +29,8 @@ NOMES = {"baseline_mesmo_mes_ano_anterior": "Baseline: mesmo mês do ano anterio
          "baseline_sazonal_familia": "Baseline: nível 3 meses × época da família",
          "hist_gradient_boosting_poisson": "Gradient boosting (Poisson)",
          "floresta_aleatoria": "Floresta aleatória", "ridge_log": "Ridge em log",
-         "media_boosting_floresta": "Média boosting + floresta"}
+         "media_boosting_floresta": "Média boosting + floresta",
+         "escolhido_por_h": "Escolha por distância (vencedor de cada h)"}
 
 
 # ---------------------------------------------------------------- utilidades
@@ -258,15 +259,22 @@ escolhido = melhor_base if not ganham else \\
             o mais simples entre os que ficam a < 0,5 ponto do menor WAPE  # R4''')
     if dec:
         t = pd.DataFrame(dec["metricas_validacao"]).T
-        t = t[["wape_familia_mes", "wape_produto_mes", "vies"]].map(lambda v: pct(v))
-        t.columns = ["WAPE família×mês", "WAPE produto×mês", "viés"]
-        t.index = [NOMES.get(i, i) for i in t.index]
-        passos = "".join(f"<li>{html.escape(p)}</li>" for p in dec["passos"])
-        corpo = f"""<div class="duas larga-esq"><div>{tabela(t, NOMES.get(dec['escolhido']))}
+        t = t[["wape_familia_mes", "vies"]].map(lambda v: pct(v))
+        t.columns = ["WAPE fam×mês", "viés"]
+        curto = {k: v.replace("Baseline: ", "").replace("média dos últimos", "média").replace(" do ano anterior", " ano anterior")
+                 for k, v in NOMES.items()}
+        t.index = [curto.get(i, i) for i in t.index]
+        unica = dec["escolha_unica_1a_versao"]["escolhido"]
+        grupos = {}
+        for h, n in dec["escolha_por_h"].items():
+            grupos.setdefault(curto.get(n, n), []).append(h)
+        por_h = "".join(f"<li><b>h = {', '.join(hs)}</b>: {html.escape(n)}</li>" for n, hs in grupos.items())
+        corpo = f"""<div class="duas"><div class="tab-compacta">{tabela(t, curto.get(unica))}
           <p class="nota">Validação: {" e ".join(f"{a} a {b}" for a, b in dec['periodos_validacao'])} (juntas).
-          {len(dec['buracos_de_registro'])} família×mês tratados como buraco de registro.</p></div>
-          <div>{regras}<p class="arquivo">treinamento.py · escolher_modelo()</p><ol class="passos">{passos}</ol>
-          <div class="escolhido">Escolhido: <b>{html.escape(NOMES.get(dec['escolhido'], dec['escolhido']))}</b></div></div></div>"""
+          Destacada: a escolha única da 1ª versão, <b>reprovada</b> na checagem.</p></div>
+          <div>{regras}<p class="arquivo">treinamento.py · aplicar_regras()</p>
+          <h3>Mesmas regras, por distância h (meses à frente)</h3><ul class="compacto">{por_h}</ul>
+          <div class="escolhido">Escolhido: <b>o vencedor de cada distância</b></div></div></div>"""
     else:
         corpo = f'<div class="duas"><div>{regras}<p class="arquivo">treinamento.py · escolher_modelo()</p></div><div>{pendente("escolha do modelo")}</div></div>'
     add("Decisão · Como o modelo foi escolhido (regras no código)", corpo, "Resultados")
@@ -280,12 +288,13 @@ escolhido = melhor_base if not ganham else \\
             return (f"<tr><th>{g}</th><td>{pct(m[g][mod]['wape_familia_mes'])}</td><td>{pct(m[g][mod]['wape_produto_mes'])}</td>"
                     f"<td>{pct(m[g][mod]['vies'])}</td><td>{pct(m[g][base]['wape_familia_mes'])}</td></tr>")
         tab = ('<table class="tab"><thead><tr><th></th><th>WAPE fam×mês</th><th>WAPE prod×mês</th><th>viés</th>'
-               f'<th>melhor rival: {html.escape(NOMES.get(base, base))} (fam×mês)</th></tr></thead><tbody>' +
+               '<th>rival (fam×mês)</th></tr></thead><tbody>' +
                "".join(linha(g) for g in ["todos", "frequentes", "raros", "cerveja"]) + "</tbody></table>")
         selo = ('<div class="selo ok">APROVADO</div>' if chk["aprovado"] else '<div class="selo nok">REPROVADO</div>')
         corpo = f"""<div class="duas larga-esq"><div>{img(MOD / "checagem_real_x_previsto.png", "checagem")}</div>
           <div>{selo}<p>{html.escape(NOMES.get(mod, mod))}, treinado até {chk['fim_treino']}, comparado com o real dos 12 meses seguintes.</p>
-          {tab}<p class="nota">Produtos lançados depois da origem (sem previsão): {pct(chk['frac_volume_lancamentos'])} do volume.</p></div></div>"""
+          {tab}<p class="nota">Rival = o melhor baseline na checagem: {html.escape(NOMES.get(base, base))}.
+          Aprovado se a diferença for menor que 0,5 ponto (R4). Produtos lançados depois da origem (sem previsão): {pct(chk['frac_volume_lancamentos'])} do volume.</p></div></div>"""
     else:
         corpo = pendente("checagem (real × previsto em set/2016 a ago/2017)")
     add("Checagem · O modelo previu certo?", corpo, "Resultados")
@@ -313,10 +322,21 @@ escolhido = melhor_base if not ganham else \\
         corpo = pendente("previsão de set/2017 a ago/2018")
     add("Previsão · Os próximos 12 meses", corpo, "Resultados")
 
+    add("Verificação, métricas e interface", f"""
+      <div class="duas"><div><h3>Verificação em notebook</h3><p><code>notebooks/verificacao_modelo.ipynb</code> confere o escolhido no ano
+        que ninguém viu: real × previsto por mês, por família, produto a produto e por distância (h).</p>
+        <h3>Todos os produtos</h3><p>O treino usa <b>todos</b> os produtos que já existiam em cada origem (~3,7 mil na checagem,
+        ~4 mil na previsão). A cerveja é só o destaque.</p></div>
+      <div><h3>Por que não PR-AUC aqui</h3><p>Precision-recall avalia modelos de <b>Sim/Não</b>: foi o caso do modelo A do Instacart
+        (coluna Sim/Não com limiar na curva PR). Na fase 2 o modelo prevê <b>quantas unidades</b> vão vender → erro em volume (WAPE e viés).</p>
+        <h3>Interface simples</h3><p><code>python3 app.py</code> → escolha a família ou o produto e veja histórico, previsão de 12 meses,
+        checagem e o modelo usado.</p></div></div>""", "Resultados")
+
     # 18. erros e correções
     add("O que deu errado na fase 2 — e como corrigimos", """
       <table class="tab"><thead><tr><th>Problema</th><th>Causa</th><th>Correção</th></tr></thead><tbody>
       <tr><td>1ª rodada: a "média de 3 meses" ganhou de tudo; dezembro da cerveja <b>−48%</b></td><td>Meses sem registro (jan–mai/2015, jun/2014) lidos como venda zero</td><td>Buracos viram NaN; baseline sazonal da família; validação em 2 anos</td></tr>
+      <tr><td>2ª rodada: de novo a "média de 3 meses", <b>reprovada</b> na checagem</td><td>Uma escolha só para todas as distâncias: ela é ótima a 1–3 meses, péssima para dezembro a 4 meses</td><td><b>Escolha por distância h</b>: as mesmas regras, um vencedor por h</td></tr>
       <tr><td>Ridge com viés de <b>+169%</b></td><td>% de promoção é quase sempre 0; padronizada, 100% virava 36 desvios-padrão → em log, ×milhares</td><td>Promoção fica na escala 0–1</td></tr>
       <tr><td>Ridge ainda com ~+57%</td><td>Em log a reta prevê a mediana; voltar do log infla a soma (Jensen). Peso por volume piorou (+108%)</td><td>Mantida como candidata; a regra R2 elimina</td></tr>
       <tr><td>"Crescimento" de 1.000×</td><td>Produto que quase não vendia e passou a vender</td><td>Limitado a 0–5</td></tr>
@@ -377,6 +397,7 @@ code{background:var(--codigo);padding:.05em .3em;border-radius:3px;font-size:.88
 .tab{border-collapse:collapse;width:100%;font-size:.78em}.tab th,.tab td{border:1px solid var(--borda);padding:.35em .55em;text-align:left;vertical-align:top}
 .tab thead th{background:var(--azul);color:#fff;font-weight:600}.tab tbody th{background:#f2f4f8;font-weight:600}
 .tab tr.destaque td,.tab tr.destaque th{background:#fdf0d9;font-weight:700}
+.tab-compacta .tab{font-size:.68em}.tab-compacta .tab th,.tab-compacta .tab td{padding:.22em .45em}
 .codigo{background:#1e2533;color:#e6e9ef;padding:.8em 1em;border-radius:5px;font-size:.74em;line-height:1.45;margin:0;white-space:pre;overflow:hidden}
 .codigo code{background:none;padding:0;color:inherit;font-size:1em}.arquivo{font-size:.65em;color:var(--suave);margin-top:.3em}
 img{max-width:100%;max-height:100%;object-fit:contain;display:block}.img-larga{flex:1;min-height:0;display:flex;justify-content:center}
