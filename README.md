@@ -18,6 +18,10 @@ antigos continuam no histórico do git.
 | `treinamento.py` | Modelos, métricas, **regras de escolha do modelo**, checagem e previsão. |
 | `baixar_favorita.py` | Baixa a base do Kaggle (CLI `kaggle`) e extrai em `dados_favorita/`. |
 | `analisar_favorita.py` | Análise exploratória da sazonalidade (gráficos em `modelos_favorita/exploracao/`). |
+| `notebooks/verificacao_modelo.ipynb` | **Checagem**: o modelo previu certo? Real × previsto, por mês, família, produto e distância. |
+| `notebooks/apresentacao.ipynb` | A história completa: fase Instacart (seções 1–8) e fase Favorita (seção 9). |
+| `app.py` | Interface simples (Flask) para consultar a previsão por família e produto. |
+| `slides/` | Slides em HTML gerados por `slides/gerar_slides.py`. |
 
 `dados_favorita/` fica fora do git (~5 GB).
 
@@ -45,7 +49,7 @@ Previsão direta: um modelo por distância (1 a 12 meses). Unidade: vendas **por
 
 ## Como rodar
 
-Pré-requisitos: `pandas`, `numpy`, `scikit-learn`, `matplotlib` (e `kaggle` para baixar).
+Pré-requisitos: `pandas`, `numpy`, `scikit-learn`, `matplotlib`, `flask`, `jupyter` (e `kaggle` para baixar).
 
 ```bash
 python3 baixar_favorita.py               # precisa do token do Kaggle em ~/.kaggle/
@@ -53,6 +57,14 @@ python3 main.py --etapas preparar        # uma vez: train.csv -> agregados (~2 m
 python3 analisar_favorita.py             # opcional: gráficos de sazonalidade
 python3 main.py                          # escolher + checar + prever
 python3 main.py --horizontes 1 6 12 --arvores 30   # teste rápido (não serve para decidir)
+python3 slides/gerar_slides.py           # slides com os números da última rodada
+python3 app.py                           # interface em http://127.0.0.1:8050
 ```
+
+**Treino para todos os produtos:** cada horizonte treina com todos os produtos que já existiam na origem
+(~3,7 mil na checagem, ~4 mil na previsão final). A cerveja é só o destaque dos relatórios.
+
+**Por que não PR-AUC:** precision-recall avalia modelos de Sim/Não (o modelo A do Instacart, seções 4.3–4.4
+do notebook). Aqui o modelo prevê quantas unidades vão vender, então o erro é medido em volume (WAPE e viés).
 
 Rode um treino por vez: a floresta usa todos os núcleos.
