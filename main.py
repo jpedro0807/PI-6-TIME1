@@ -52,20 +52,22 @@ def main():
     d = pipeline.Dados(args.origem)
     print(f"{len(d.itens):,} produtos x {len(d.lista)} meses ({d.lista[0]} a {d.lista[-1]})")
 
-    escolhido = args.modelo
-    if "escolher" in args.etapas and not escolhido:
-        escolhido = treinamento.escolher_modelo(d, args.fim_treino_escolha, args.horizontes, args.arvores, args.saida)
-    if not escolhido:
+    # escolha = {distância h: modelo}. --modelo força o mesmo modelo para todos os h.
+    escolha = {h: args.modelo for h in args.horizontes} if args.modelo else None
+    if "escolher" in args.etapas and not escolha:
+        escolha = treinamento.escolher_modelo(d, args.fim_treino_escolha, args.horizontes, args.arvores, args.saida)
+    if not escolha:
         decisao = args.saida / "decisao_modelo.json"
         if not decisao.exists():
             raise SystemExit("nenhum modelo escolhido: rode a etapa 'escolher' ou passe --modelo")
-        escolhido = json.loads(decisao.read_text(encoding="utf-8"))["escolhido"]
-        print(f"modelo lido de {decisao}: {escolhido}")
+        lida = json.loads(decisao.read_text(encoding="utf-8"))["escolha_por_h"]
+        escolha = {int(h): n for h, n in lida.items() if int(h) in args.horizontes}
+        print(f"escolha lida de {decisao}: {escolha}")
 
     if "checar" in args.etapas:
-        treinamento.checar(d, escolhido, args.fim_treino_checagem, args.horizontes, args.arvores, args.saida)
+        treinamento.checar(d, escolha, args.fim_treino_checagem, args.horizontes, args.arvores, args.saida)
     if "prever" in args.etapas:
-        treinamento.prever_futuro(d, escolhido, args.horizontes, args.arvores, args.saida)
+        treinamento.prever_futuro(d, escolha, args.horizontes, args.arvores, args.saida)
     print(f"\nsaídas em {args.saida.resolve()} | tempo total {(time.time() - t0) / 60:.1f} min")
 
 

@@ -24,6 +24,9 @@ Regras de decisão (na validação; o período de checagem não é usado para es
     R3. O modelo precisa ganhar do melhor baseline em R1; se nenhum ganhar, fica o baseline (é mais simples
         e melhor).
     R4. Empate técnico (diferença < 0,5 ponto de WAPE): fica o mais simples, na ordem de SIMPLICIDADE.
+    As regras são aplicadas SEPARADAMENTE para cada distância h (escolha por distância): na 1ª versão, uma
+    escolha única para todos os h ficou com a "média de 3 meses", ótima para 1-3 meses à frente mas que errou
+    dezembro da cerveja em -48% e foi REPROVADA na checagem. A escolha única continua registrada no json.
 """
 import json
 import time
@@ -55,6 +58,7 @@ BASELINES = {"baseline_mesmo_mes_ano_anterior": "mesmo_mes_1a",   # "sazonal ing
              "baseline_media_3m": "m3", "baseline_media_12m": "m12",
              # nível dos últimos 3 meses (sem a época) x índice sazonal da família no mês do alvo
              "baseline_sazonal_familia": "prev_sazonal"}
+ESCOLHIDO = "escolhido_por_h"      # coluna com a previsão do vencedor de cada distância
 SIMPLICIDADE = list(BASELINES) + ["ridge_log", "hist_gradient_boosting_poisson", "floresta_aleatoria",
                                    "media_boosting_floresta"]
 
@@ -157,10 +161,14 @@ def tabela_metricas(df, cols):
 
 
 # ---------------------------------------------------------------- treinar num período e prever o seguinte
-def treinar_e_prever(d, fim_treino, nomes, horizontes, n_arvores):
+def treinar_e_prever(d, fim_treino, nomes, horizontes, n_arvores, escolha=None):
     """Treina `nomes` com alvos até `fim_treino` ('AAAA-MM') e prevê os meses fim+1 ... fim+12.
 
+    escolha: {h: modelo} da escolha por distância. Se vier, cada h treina só o modelo escolhido para ele e a
+    coluna ESCOLHIDO recebe a previsão desse modelo.
     Devolve uma linha por produto x mês, com o real (y, se já aconteceu) e cada previsão, em TOTAL do mês."""
+    if escolha:
+        nomes = sorted(set(escolha.values()))
     o = d.indice(fim_treino)
     feats = montar(d, o, 1)[0].columns.tolist()
     fab = candidatos(feats, n_arvores)
@@ -173,11 +181,15 @@ def treinar_e_prever(d, fim_treino, nomes, horizontes, n_arvores):
         for b, col in BASELINES.items():
             # sem o dado da regra (ex.: o mês do ano anterior foi buraco) -> usa a média de 3 meses
             df[b] = X[col].fillna(X["m3"]).fillna(0).to_numpy()
-        modelos = [n for n in nomes if n in fab]
+        modelos = [n for n in nomes if n in fab and (not escolha or escolha[h] == n)]
+        for n in [n for n in nomes if n in fab and n not in modelos]:
+            df[n] = np.nan                                     # não é o escolhido deste h: não treina
         if modelos:
             Xtr, ytr = tabela_treino(d, h, o)
             for n in modelos:
                 df[n] = np.clip(clone(fab[n]).fit(Xtr, ytr).predict(X), 0, None)
+        if escolha:
+            df[ESCOLHIDO] = df[escolha[h]]
         # frequente = vendeu em >= 10 dos 12 meses até a origem
         df["frequente"] = (d.M[d.linha(X.index), max(o - 11, 0):o + 1] > 0).sum(axis=1) >= 10
         partes.append(df)
@@ -188,9 +200,28 @@ def treinar_e_prever(d, fim_treino, nomes, horizontes, n_arvores):
     # por dia -> total do mês. Meses passados: dias que existem na base. Futuros: calendário (sem 25/12).
     dias = df.mes.map(lambda m: d.dias_com_dados.get(m, dias_previstos(m)))
     df["y"] = df.y_dia * dias
-    for c in list(BASELINES) + [n for n in nomes if n in fab]:
+    for c in list(BASELINES) + [n for n in nomes if n in fab] + ([ESCOLHIDO] if escolha else []):
         df[c] = df[c] * dias
     return df
+
+
+def aplicar_regras(tab, nomes):
+    """Regras R1..R4 sobre uma tabela de métricas (linhas = baselines + modelos). Devolve (escolhido, passos)."""
+    passos = []
+    melhor_base = tab.loc[list(BASELINES), "wape_familia_mes"].idxmin()
+    passos.append(f"R1: melhor baseline {melhor_base} ({tab.loc[melhor_base, 'wape_familia_mes']:.3f})")
+    ok = [n for n in nomes if abs(tab.loc[n, "vies"]) <= LIMITE_VIES]
+    for n in [n for n in nomes if n not in ok]:
+        passos.append(f"R2: {n} eliminado (viés {tab.loc[n, 'vies']:+.1%})")
+    ganham = [n for n in ok if tab.loc[n, "wape_familia_mes"] < tab.loc[melhor_base, "wape_familia_mes"]]
+    if not ganham:
+        passos.append(f"R3: nenhum modelo ganhou do baseline -> {melhor_base}")
+        return melhor_base, passos
+    menor = min(tab.loc[n, "wape_familia_mes"] for n in ganham)
+    empatados = [n for n in ganham if tab.loc[n, "wape_familia_mes"] - menor < EMPATE]
+    escolhido = min(empatados, key=SIMPLICIDADE.index)
+    passos.append(f"R3: ganham do baseline {ganham}; R4: empatados {empatados} -> o mais simples: {escolhido}")
+    return escolhido, passos
 
 
 # ---------------------------------------------------------------- 1. escolha do modelo
@@ -214,29 +245,23 @@ def escolher_modelo(d, fins_treino, horizontes, n_arvores, saida):
     print(f"\nValidação, só {FAMILIA_CERVEJA}:")
     print(tab_cerv.round(3).to_string())
 
-    # ---- aplica as regras R1..R4, registrando cada passo
-    passos = []
-    melhor_base = tab.loc[list(BASELINES), "wape_familia_mes"].idxmin()
-    passos.append(f"R1: critério = WAPE família x mês. Melhor baseline: {melhor_base} "
-                  f"({tab.loc[melhor_base, 'wape_familia_mes']:.3f}).")
-    ok = [n for n in nomes if abs(tab.loc[n, "vies"]) <= LIMITE_VIES]
-    for n in set(nomes) - set(ok):
-        passos.append(f"R2: {n} eliminado (viés {tab.loc[n, 'vies']:+.1%}, limite ±{LIMITE_VIES:.0%}).")
-    ganham = [n for n in ok if tab.loc[n, "wape_familia_mes"] < tab.loc[melhor_base, "wape_familia_mes"]]
-    for n in set(ok) - set(ganham):
-        passos.append(f"R3: {n} eliminado (WAPE {tab.loc[n, 'wape_familia_mes']:.3f} não ganha do baseline).")
-    if not ganham:
-        escolhido = melhor_base
-        passos.append(f"R3: nenhum modelo ganhou do baseline -> fica {melhor_base}.")
-    else:
-        menor = min(tab.loc[n, "wape_familia_mes"] for n in ganham)
-        empatados = [n for n in ganham if tab.loc[n, "wape_familia_mes"] - menor < EMPATE]
-        escolhido = min(empatados, key=SIMPLICIDADE.index)
-        passos.append(f"R4: dentro de {EMPATE:.3f} do menor WAPE ({menor:.3f}): {empatados} -> "
-                      f"o mais simples é {escolhido}.")
+    # ---- 1ª versão: UMA escolha para todas as distâncias (fica registrada para comparação)
+    escolhido_unico, passos_unico = aplicar_regras(tab, nomes)
+    print(f"\nEscolha única (1ª versão, só para comparar): {escolhido_unico}")
+
+    # ---- escolha POR DISTÂNCIA h: as mesmas regras R1..R4, separadas por h.
+    # Por quê: na 1ª rodada a média de 3 meses ganhou no geral porque é ótima para 1-3 meses à frente, mas
+    # erra dezembro da cerveja em -48% quando ele está 4 meses à frente; ali o "mesmo mês do ano anterior"
+    # ganha. Como já existe um modelo por distância (previsão direta), cada h pode ter o seu vencedor.
+    escolha, passos = {}, []
+    tab_h = {}
+    for h in horizontes:
+        tab_h[h] = tabela_metricas(val[val.h == h], cols)
+        escolha[h], p = aplicar_regras(tab_h[h], nomes)
+        passos.append(f"h={h:>2}: " + " | ".join(p))
     for p in passos:
         print("  " + p)
-    print(f"\n>>> MODELO ESCOLHIDO: {escolhido}")
+    print(f"\n>>> ESCOLHA POR DISTÂNCIA: {escolha}")
 
     val.to_csv(saida / "validacao_produto_mes.csv.gz", index=False)
     with open(saida / "decisao_modelo.json", "w", encoding="utf-8") as f:
@@ -247,14 +272,20 @@ def escolher_modelo(d, fins_treino, horizontes, n_arvores, saida):
                               "simplicidade": SIMPLICIDADE},
                    "metricas_validacao": tab.round(4).to_dict(orient="index"),
                    "metricas_validacao_cerveja": tab_cerv.round(4).to_dict(orient="index"),
-                   "passos": passos, "escolhido": escolhido}, f, indent=2, ensure_ascii=False)
-    return escolhido
+                   "metricas_validacao_por_h": {str(h): t.round(4).to_dict(orient="index") for h, t in tab_h.items()},
+                   "escolha_unica_1a_versao": {"escolhido": escolhido_unico, "passos": passos_unico},
+                   "passos": passos, "escolhido": ESCOLHIDO,
+                   "escolha_por_h": {str(h): n for h, n in escolha.items()}}, f, indent=2, ensure_ascii=False)
+    return escolha
 
 
 # ---------------------------------------------------------------- 2. checagem
-def checar(d, escolhido, fim_treino, horizontes, n_arvores, saida):
-    print(f"\n=== 2. CHECAGEM: {escolhido} treinado até {fim_treino}, comparado com o real dos 12 meses seguintes ===")
-    chk = treinar_e_prever(d, fim_treino, [escolhido], horizontes, n_arvores)
+def checar(d, escolha, fim_treino, horizontes, n_arvores, saida):
+    """escolha: {h: modelo}. A coluna ESCOLHIDO tem, em cada h, a previsão do vencedor daquele h."""
+    escolhido = ESCOLHIDO
+    print(f"\n=== 2. CHECAGEM: escolha por distância {escolha}, treinada até {fim_treino}, "
+          f"comparada com o real dos 12 meses seguintes ===")
+    chk = treinar_e_prever(d, fim_treino, [], horizontes, n_arvores, escolha=escolha)
     o = d.indice(fim_treino)
     novos = np.where(d.primeira > o)[0]
     vol_novos = sum(np.nansum(d.M[novos, o + h]) * d.dias_com_dados[nome_mes(o + h)] for h in horizontes)
@@ -296,7 +327,8 @@ def checar(d, escolhido, fim_treino, horizontes, n_arvores, saida):
     cerv.to_csv(saida / "checagem_real_x_previsto_cerveja.csv")
     fam.round(1).to_csv(saida / "checagem_real_x_previsto_familia.csv")
     with open(saida / "checagem.json", "w", encoding="utf-8") as f:
-        json.dump({"modelo": escolhido, "fim_treino": fim_treino, "aprovado": aprovado, "rival": rival,
+        json.dump({"modelo": escolhido, "escolha_por_h": {str(h): n for h, n in escolha.items()},
+                   "fim_treino": fim_treino, "aprovado": aprovado, "rival": rival,
                    "wape_familia_mes": {c: round(v, 4) for c, v in w.items()}, "metricas": metricas,
                    "frac_volume_lancamentos": float(vol_novos / chk.y.sum())}, f, indent=2, ensure_ascii=False)
     _grafico_checagem(chk, escolhido, saida)
@@ -322,11 +354,13 @@ def _grafico_checagem(chk, escolhido, saida):
 
 
 # ---------------------------------------------------------------- 3. previsão do futuro
-def prever_futuro(d, escolhido, horizontes, n_arvores, saida):
+def prever_futuro(d, escolha, horizontes, n_arvores, saida):
+    escolhido = ESCOLHIDO
     fim = d.lista[-1]
-    print(f"\n=== 3. PREVISÃO: {escolhido} treinado com todo o histórico (até {fim}) ===")
-    prev = treinar_e_prever(d, fim, [escolhido], horizontes, n_arvores)
-    prev = prev[["item_nbr", "family", "mes", "h", escolhido]].rename(columns={escolhido: "previsao_mes"})
+    print(f"\n=== 3. PREVISÃO: escolha por distância treinada com todo o histórico (até {fim}) ===")
+    prev = treinar_e_prever(d, fim, [], horizontes, n_arvores, escolha=escolha)
+    prev["modelo"] = prev.h.map(escolha)
+    prev = prev[["item_nbr", "family", "mes", "h", "modelo", escolhido]].rename(columns={escolhido: "previsao_mes"})
     prev["previsao_mes"] = prev.previsao_mes.round(1)
     fam = prev.groupby(["family", "mes"], as_index=False).previsao_mes.sum()
     prev.to_csv(saida / "previsao_produtos_12m.csv", index=False)
