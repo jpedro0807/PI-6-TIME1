@@ -64,7 +64,7 @@ BASELINES = {"baseline_mesmo_mes_ano_anterior": "mesmo_mes_1a",   # "sazonal ing
              "baseline_media_ano_anterior_e_12m": "media_ano_anterior_e_12m"}
 ESCOLHIDO = "escolhido_por_h"      # coluna com a previsão do vencedor de cada distância
 SIMPLICIDADE = list(BASELINES) + ["ridge_log", "hist_gradient_boosting_poisson", "floresta_aleatoria",
-                                   "media_boosting_floresta"]
+                                   "floresta_proporcao", "media_boosting_floresta"]
 
 
 # ---------------------------------------------------------------- candidatos
@@ -121,6 +121,50 @@ class Media(RegressorMixin, BaseEstimator):
         return np.mean([np.clip(m.predict(X), 0, None) for m in self.ajustados_], axis=0)
 
 
+class FlorestaProporcao(RegressorMixin, BaseEstimator):
+    """Floresta que aprende a PROPORÇÃO sobre a escala do produto, não o volume.
+
+    escala = média dos últimos 12 meses (sem ela, a de 3 meses). Alvo = y / escala (ex.: dezembro = 1,9x o
+    normal), com peso = escala para os produtos grandes continuarem pesando como no estoque. Assim um produto
+    de 0,1/dia e um de 5.000/dia ficam comparáveis e cada um aprende a época com os dezembros dos outros.
+    Entram também as características relativas (lag1, m3, mesmo mês do ano anterior ... divididos pela escala).
+    No experimento da 3ª rodada (validação 2014 e 2015) foi melhor que a floresta em volume em 8 de 12 distâncias;
+    em h=8 o erro família x mês caiu de 9,1% para 8,1%."""
+
+    RELATIVAS = ["lag1", "lag2", "lag3", "m3", "m6", "mesmo_mes_1a", "mesmo_mes_2a", "prev_sazonal",
+                 "media_ano_anterior_e_12m"]
+
+    def __init__(self, n_arvores=100):
+        self.n_arvores = n_arvores
+
+    @staticmethod
+    def _escala(X):
+        return X["m12"].fillna(X["m3"]).to_numpy()
+
+    def _com_relativas(self, X):
+        X, e = X.copy(), self._escala(X)
+        with np.errstate(invalid="ignore", divide="ignore"):
+            for c in self.RELATIVAS:
+                X[c + "_rel"] = np.where(e > 0, X[c].to_numpy() / e, np.nan)
+        return X
+
+    def fit(self, X, y):
+        e = self._escala(X)
+        ok = e > 0                         # sem escala não há proporção: a linha fica de fora do treino
+        self.pipe_ = Pipeline([
+            ("imp", SimpleImputer(strategy="median", keep_empty_features=True)),
+            ("modelo", RandomForestRegressor(n_estimators=self.n_arvores, min_samples_leaf=50, max_features=0.5,
+                                             n_jobs=-1, random_state=SEMENTE))])
+        # proporção limitada a 0..10: evita que um mês atípico de um produto minúsculo vire 1.000x
+        self.pipe_.fit(self._com_relativas(X)[ok], np.clip(y[ok] / e[ok], 0, 10), modelo__sample_weight=e[ok])
+        return self
+
+    def predict(self, X):
+        e = self._escala(X)
+        p = np.clip(self.pipe_.predict(self._com_relativas(X)), 0, None) * np.nan_to_num(e)
+        return np.where(e > 0, p, np.nan_to_num(X["m3"].to_numpy()))   # sem escala: média de 3 meses (~0)
+
+
 def candidatos(features, n_arvores=100):
     boosting = HistGradientBoostingRegressor(
         loss="poisson",                       # vendas são contagens >= 0 com variância que cresce com a média
@@ -133,6 +177,7 @@ def candidatos(features, n_arvores=100):
                                          n_jobs=-1, random_state=SEMENTE))])
     return {"hist_gradient_boosting_poisson": boosting,
             "floresta_aleatoria": floresta,
+            "floresta_proporcao": FlorestaProporcao(n_arvores),
             "ridge_log": RidgeLog(features),
             "media_boosting_floresta": Media([boosting, floresta])}
 
