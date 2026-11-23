@@ -211,12 +211,22 @@ def montar(d, o, h):
         # limitado a 0..5: um produto que quase não vendia e passou a vender daria razões de 100x, 1000x,
         # e a Ridge extrapola esses valores (na 1ª versão saiu com viés de +169%)
         crescimento = np.clip(np.where(ano_anterior > 0, m12 / ano_anterior, np.nan), 0, 5)
+    m3 = media(o - 2, o)
+    mesmo_mes_1a = col(t - 12)
+    # meses seguidos sem venda até a origem (0 = vendeu no último mês). Ensina os modelos que um produto parado
+    # há muitos meses provavelmente saiu de linha (na 1ª versão a floresta de h=8 previa venda para eles).
+    # Mês em buraco de registro (NaN) interrompe a contagem: não sabemos se vendeu.
+    parado = (Mv[:, :o + 1] == 0)[:, ::-1]
+    meses_sem_venda = np.cumprod(parado, axis=1).sum(axis=1)
     X = pd.DataFrame({
         # o passado recente do produto
         "lag1": col(o), "lag2": col(o - 1), "lag3": col(o - 2),
-        "m3": media(o - 2, o), "m6": media(o - 5, o), "m12": m12,
+        "m3": m3, "m6": media(o - 5, o), "m12": m12,
+        "meses_sem_venda": meses_sem_venda,
         # a ÉPOCA: o mesmo mês do alvo 1 e 2 anos antes (sempre <= origem, pois h <= 12)
-        "mesmo_mes_1a": col(t - 12), "mesmo_mes_2a": col(t - 24),
+        "mesmo_mes_1a": mesmo_mes_1a, "mesmo_mes_2a": col(t - 24),
+        # regra simples: média entre o mesmo mês do ano anterior (sem ele, a média de 3 meses) e a de 12 meses
+        "media_ano_anterior_e_12m": np.nanmean([np.where(np.isnan(mesmo_mes_1a), m3, mesmo_mes_1a), m12], axis=0),
         "crescimento": crescimento,                      # tendência: últimos 12 meses / 12 anteriores
         "idx_familia_alvo": idx_alvo, "nivel_dessazonalizado": nivel,
         "prev_sazonal": nivel * idx_alvo,                # regra simples: nível recente x época da família

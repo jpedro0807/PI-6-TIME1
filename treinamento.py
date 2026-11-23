@@ -49,7 +49,7 @@ from pipeline import dias_previstos, montar, nome_mes, tabela_treino
 SEMENTE = 42
 FAMILIA_CERVEJA = "LIQUOR,WINE,BEER"
 COLS_LOG = ["lag1", "lag2", "lag3", "m3", "m6", "m12", "mesmo_mes_1a", "mesmo_mes_2a",
-            "nivel_dessazonalizado", "prev_sazonal"]
+            "nivel_dessazonalizado", "prev_sazonal", "media_ano_anterior_e_12m"]
 CATEGORICAS = ["familia"]
 LIMITE_VIES = 0.10                 # R2
 EMPATE = 0.005                     # R4
@@ -57,7 +57,11 @@ EMPATE = 0.005                     # R4
 BASELINES = {"baseline_mesmo_mes_ano_anterior": "mesmo_mes_1a",   # "sazonal ingênuo"
              "baseline_media_3m": "m3", "baseline_media_12m": "m12",
              # nível dos últimos 3 meses (sem a época) x índice sazonal da família no mês do alvo
-             "baseline_sazonal_familia": "prev_sazonal"}
+             "baseline_sazonal_familia": "prev_sazonal",
+             # média das duas regras que mais acertaram: mesmo mês do ano anterior + média de 12 meses.
+             # No teste rápido ganhou nos 3 períodos (validação 2014, 2015 e checagem); entra como candidato
+             # e só é escolhida se ganhar pelas regras R1-R4
+             "baseline_media_ano_anterior_e_12m": "media_ano_anterior_e_12m"}
 ESCOLHIDO = "escolhido_por_h"      # coluna com a previsão do vencedor de cada distância
 SIMPLICIDADE = list(BASELINES) + ["ridge_log", "hist_gradient_boosting_poisson", "floresta_aleatoria",
                                    "media_boosting_floresta"]
