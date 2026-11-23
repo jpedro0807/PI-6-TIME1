@@ -35,10 +35,11 @@ treino final ---------------------------------------------------->|
 ```
 
 1. **Escolha:** todos os candidatos (gradient boosting Poisson, floresta, Ridge em log, média
-   boosting+floresta) e os baselines (mesmo mês do ano anterior, média de 3 e de 12 meses) são treinados
-   até 2015-08 e medidos na validação. Regras (em `treinamento.py`): menor WAPE família × mês; elimina
-   |viés| > 10%; precisa ganhar do melhor baseline; empate (< 0,5 ponto) fica o mais simples.
-   Tudo registrado em `modelos_favorita/decisao_modelo.json`.
+   boosting+floresta) e os baselines (mesmo mês do ano anterior, média de 3 e de 12 meses, nível × época
+   da família, e a média entre mesmo mês do ano anterior e 12 meses) são treinados até 2014-08 e 2015-08
+   e medidos na validação. Regras (em `treinamento.py`), aplicadas **para cada distância h**: menor WAPE
+   família × mês; elimina |viés| > 10%; precisa ganhar do melhor baseline; empate (< 0,5 ponto) fica o
+   mais simples. Tudo registrado em `modelos_favorita/decisao_modelo.json`.
 2. **Checagem:** só o escolhido, treinado até 2016-08, comparado com o real de set/2016 a ago/2017
    (real × previsto por mês, por família e da cerveja; `checagem*.csv`, `checagem.json`, gráfico).
 3. **Previsão:** o escolhido, treinado com tudo, prevê set/2017 a ago/2018
@@ -68,3 +69,16 @@ python3 app.py                           # interface em http://127.0.0.1:8050
 do notebook). Aqui o modelo prevê quantas unidades vão vender, então o erro é medido em volume (WAPE e viés).
 
 Rode um treino por vez: a floresta usa todos os núcleos.
+
+## Lições aprendidas (fase Favorita)
+
+| Problema | Causa | Correção |
+|---|---|---|
+| 1ª rodada: "média de 3 meses" ganhou de tudo; dezembro da cerveja −48% | Meses sem registro (jan–mai/2015, jun/2014) lidos como venda zero | Buracos viram NaN; baseline sazonal da família; validação em 2 anos |
+| 2ª rodada: de novo a média de 3 meses, REPROVADA na checagem | Uma escolha só para todas as distâncias | Escolha por distância h (as mesmas regras, um vencedor por h) → APROVADO |
+| Escolher o modelo olhando o ano de teste | Vazamento: a prova usada para escolher | Validação separada + checagem só do escolhido |
+| Ridge com viés de +169% | Promoção padronizada e crescimento sem limite | Promoção em 0–1, crescimento limitado a 0–5, alvo em log da variação; a regra R2 ainda a elimina |
+| Teste rápido (3 horizontes) escolheu a média de 3 meses | Sem dezembro na validação | Decidir só com os 12 meses |
+| Floresta de h=8 prevê venda de produtos parados | Nenhuma característica de "parado há quanto tempo" | 3ª rodada: `meses_sem_venda` (abril/2018 da cerveja 205k → 202k; ajudou pouco) |
+| Teste rápido: "média ano anterior + 12 meses" parecia sempre melhor | Comparada sem a média de 3 meses | Entrou nas regras e **não foi escolhida**; é a melhor na checagem (6,1% × 6,6%), mas a checagem não pode decidir |
+| Gráfico sem dezembros | Filtro "mês completo" (dezembro tem 30 dias na base) | Filtro por `dias_com_dados >= 28` |

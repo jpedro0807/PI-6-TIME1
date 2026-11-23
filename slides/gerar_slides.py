@@ -27,6 +27,7 @@ NOMES = {"baseline_mesmo_mes_ano_anterior": "Baseline: mesmo mês do ano anterio
          "baseline_media_3m": "Baseline: média dos últimos 3 meses",
          "baseline_media_12m": "Baseline: média dos últimos 12 meses",
          "baseline_sazonal_familia": "Baseline: nível 3 meses × época da família",
+         "baseline_media_ano_anterior_e_12m": "Baseline: média (mesmo mês ano anterior + 12 meses)",
          "hist_gradient_boosting_poisson": "Gradient boosting (Poisson)",
          "floresta_aleatoria": "Floresta aleatória", "ridge_log": "Ridge em log",
          "media_boosting_floresta": "Média boosting + floresta",
@@ -225,6 +226,7 @@ M[produtos da família, mês do buraco] = NaN   # "sem dado"
 X = pd.DataFrame({
   # passado recente do produto
   "lag1": col(o), "m3": media(o-2, o), "m12": m12,
+  "meses_sem_venda": ...,                  # parado há quanto tempo?
   # a ÉPOCA: o mesmo mês 1 e 2 anos antes
   "mesmo_mes_1a": col(t-12), "mesmo_mes_2a": col(t-24),
   "crescimento": m12 / ano_anterior,       # tendência
@@ -239,7 +241,8 @@ X = pd.DataFrame({
     add("Metodologia · Candidatos e baselines", """
       <div class="duas"><div><h3>Baselines (regras simples)</h3><ul>
         <li><b>Mesmo mês do ano anterior</b> (sazonal ingênuo)</li><li><b>Média dos últimos 3 meses</b></li><li><b>Média dos últimos 12 meses</b></li>
-        <li><b>Nível de 3 meses × época da família</b> (índice sazonal do ano anterior)</li></ul>
+        <li><b>Nível de 3 meses × época da família</b> (índice sazonal do ano anterior)</li>
+        <li><b>Média das duas melhores</b>: mesmo mês do ano anterior + média de 12 meses (3ª rodada)</li></ul>
         <p>O modelo só vale a pena se ganhar delas.</p></div>
       <div><h3>Modelos</h3><ul>
         <li><b>Gradient boosting, perda Poisson</b>: vendas são contagens ≥ 0</li>
@@ -337,6 +340,8 @@ escolhido = melhor_base if not ganham else \\
       <table class="tab"><thead><tr><th>Problema</th><th>Causa</th><th>Correção</th></tr></thead><tbody>
       <tr><td>1ª rodada: a "média de 3 meses" ganhou de tudo; dezembro da cerveja <b>−48%</b></td><td>Meses sem registro (jan–mai/2015, jun/2014) lidos como venda zero</td><td>Buracos viram NaN; baseline sazonal da família; validação em 2 anos</td></tr>
       <tr><td>2ª rodada: de novo a "média de 3 meses", <b>reprovada</b> na checagem</td><td>Uma escolha só para todas as distâncias: ela é ótima a 1–3 meses, péssima para dezembro a 4 meses</td><td><b>Escolha por distância h</b>: as mesmas regras, um vencedor por h</td></tr>
+      <tr><td>Floresta de h=8 previa venda de produtos parados (abril/2018 da cerveja inflado)</td><td>Nenhuma característica dizia há quanto tempo o produto não vendia</td><td>Nova característica <b>meses sem venda</b> (3ª rodada): 205k → 202k, ajudou pouco</td></tr>
+      <tr><td>Teste rápido: "média ano anterior + 12 meses" parecia ganhar sempre</td><td>Comparada só com 2 regras, sem a média de 3 meses</td><td>Entrou como candidata nas regras: <b>não foi escolhida</b> (melhor só na checagem, que não pode decidir)</td></tr>
       <tr><td>Ridge com viés de <b>+169%</b></td><td>% de promoção é quase sempre 0; padronizada, 100% virava 36 desvios-padrão → em log, ×milhares</td><td>Promoção fica na escala 0–1</td></tr>
       <tr><td>Ridge ainda com ~+57%</td><td>Em log a reta prevê a mediana; voltar do log infla a soma (Jensen). Peso por volume piorou (+108%)</td><td>Mantida como candidata; a regra R2 elimina</td></tr>
       <tr><td>"Crescimento" de 1.000×</td><td>Produto que quase não vendia e passou a vender</td><td>Limitado a 0–5</td></tr>
@@ -362,7 +367,7 @@ escolhido = melhor_base if not ganham else \\
 python3 baixar_favorita.py            # baixa a base (token do Kaggle em ~/.kaggle/)
 python3 main.py --etapas preparar     # train.csv -> produto × mês (uma vez, ~2 min)
 python3 analisar_favorita.py          # gráficos de sazonalidade
-python3 main.py                       # escolher + checar + prever (~15-30 min)
+python3 main.py                       # escolher + checar + prever (~5-7 min)
 python3 slides/gerar_slides.py        # estes slides, com os números da última rodada''') +
         '<p class="nota">Arquivos: <code>main.py</code> (etapas) · <code>pipeline.py</code> (dados) · '
         '<code>treinamento.py</code> (modelos, regras, checagem, previsão).</p>', "Conclusão")
