@@ -34,8 +34,8 @@ treino da checagem ------------------------->|
 treino final ---------------------------------------------------->|
 ```
 
-1. **Escolha:** todos os candidatos (gradient boosting Poisson, floresta, Ridge em log, média
-   boosting+floresta) e os baselines (mesmo mês do ano anterior, média de 3 e de 12 meses, nível × época
+1. **Escolha:** todos os candidatos (gradient boosting Poisson, floresta, floresta em proporção,
+   Ridge em log, média boosting+floresta) e os baselines (mesmo mês do ano anterior, média de 3 e de 12 meses, nível × época
    da família, e a média entre mesmo mês do ano anterior e 12 meses) são treinados até 2014-08 e 2015-08
    e medidos na validação. Regras (em `treinamento.py`), aplicadas **para cada distância h**: menor WAPE
    família × mês; elimina |viés| > 10%; precisa ganhar do melhor baseline; empate (< 0,5 ponto) fica o
@@ -81,4 +81,5 @@ Rode um treino por vez: a floresta usa todos os núcleos.
 | Teste rápido (3 horizontes) escolheu a média de 3 meses | Sem dezembro na validação | Decidir só com os 12 meses |
 | Floresta de h=8 prevê venda de produtos parados | Nenhuma característica de "parado há quanto tempo" | 3ª rodada: `meses_sem_venda` (abril/2018 da cerveja 205k → 202k; ajudou pouco) |
 | Teste rápido: "média ano anterior + 12 meses" parecia sempre melhor | Comparada sem a média de 3 meses | Entrou nas regras e **não foi escolhida**; é a melhor na checagem (6,1% × 6,6%), mas a checagem não pode decidir |
+| Modelos de ML perdiam para as regras simples em quase todo h | Aprendiam o volume (0,1 a 5.000 por dia): a árvore gasta os cortes separando a escala | 4ª rodada: **floresta em proporção** (alvo = y ÷ média 12m, peso = escala), melhor que a floresta em 8 de 12 h na validação; um modelo único para todos os h foi testado e não ganhou em nenhum |
 | Gráfico sem dezembros | Filtro "mês completo" (dezembro tem 30 dias na base) | Filtro por `dias_com_dados >= 28` |

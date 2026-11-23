@@ -30,6 +30,7 @@ NOMES = {"baseline_mesmo_mes_ano_anterior": "Baseline: mesmo mês do ano anterio
          "baseline_media_ano_anterior_e_12m": "Baseline: média (mesmo mês ano anterior + 12 meses)",
          "hist_gradient_boosting_poisson": "Gradient boosting (Poisson)",
          "floresta_aleatoria": "Floresta aleatória", "ridge_log": "Ridge em log",
+         "floresta_proporcao": "Floresta em proporção (× escala do produto)",
          "media_boosting_floresta": "Média boosting + floresta",
          "escolhido_por_h": "Escolha por distância (vencedor de cada h)"}
 
@@ -247,6 +248,7 @@ X = pd.DataFrame({
       <div><h3>Modelos</h3><ul>
         <li><b>Gradient boosting, perda Poisson</b>: vendas são contagens ≥ 0</li>
         <li><b>Floresta aleatória</b>, com <code>min_samples_leaf=50</code> (lição da fase 1)</li>
+        <li><b>Floresta em proporção</b>: aprende "quantas vezes o normal" (ex.: dezembro = 1,9×), não o volume</li>
         <li><b>Ridge em log</b>: uma "reta" com freio</li>
         <li><b>Média boosting + floresta</b>: os erros se compensam</li></ul></div></div>
       <div class="faixa">Métricas: <b>WAPE</b> = erro absoluto ÷ volume ("quanto do volume eu errei") · <b>viés</b> = previsto ÷ real − 1 (sobra ou falta de estoque)</div>""",
@@ -342,6 +344,7 @@ escolhido = melhor_base if not ganham else \\
       <tr><td>2ª rodada: de novo a "média de 3 meses", <b>reprovada</b> na checagem</td><td>Uma escolha só para todas as distâncias: ela é ótima a 1–3 meses, péssima para dezembro a 4 meses</td><td><b>Escolha por distância h</b>: as mesmas regras, um vencedor por h</td></tr>
       <tr><td>Floresta de h=8 previa venda de produtos parados (abril/2018 da cerveja inflado)</td><td>Nenhuma característica dizia há quanto tempo o produto não vendia</td><td>Nova característica <b>meses sem venda</b> (3ª rodada): 205k → 202k, ajudou pouco</td></tr>
       <tr><td>Teste rápido: "média ano anterior + 12 meses" parecia ganhar sempre</td><td>Comparada só com 2 regras, sem a média de 3 meses</td><td>Entrou como candidata nas regras: <b>não foi escolhida</b> (melhor só na checagem, que não pode decidir)</td></tr>
+      <tr><td>Modelos de ML perdiam para regras simples em quase todo h</td><td>Aprendiam o volume (0,1 a 5.000/dia): a árvore gasta os cortes separando a escala</td><td><b>Floresta em proporção</b> (y ÷ média 12m): melhor que a floresta em 8 de 12 h. Um modelo só para todos os h foi testado e <b>não</b> ganhou</td></tr>
       <tr><td>Ridge com viés de <b>+169%</b></td><td>% de promoção é quase sempre 0; padronizada, 100% virava 36 desvios-padrão → em log, ×milhares</td><td>Promoção fica na escala 0–1</td></tr>
       <tr><td>Ridge ainda com ~+57%</td><td>Em log a reta prevê a mediana; voltar do log infla a soma (Jensen). Peso por volume piorou (+108%)</td><td>Mantida como candidata; a regra R2 elimina</td></tr>
       <tr><td>"Crescimento" de 1.000×</td><td>Produto que quase não vendia e passou a vender</td><td>Limitado a 0–5</td></tr>
