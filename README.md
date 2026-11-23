@@ -4,6 +4,8 @@ Previsão de vendas **por produto e por família** (quanto vende e em que época
 **Corporación Favorita** (Kaggle), para o mercado planejar estoque e entender tendências.
 A cerveja (família `LIQUOR,WINE,BEER`) é o exemplo em destaque.
 
+**Documentação do Projeto:** [Abrir / Baixar PDF](./documentação%20projeto/Projeto%20Integrador%206%20-%20grupo%201.pdf)
+
 O projeto começou com a base Instacart (segmentação de clientes e recompra). Ela não tem datas nem
 quantidade, então não permite prever época do ano; por isso a base foi trocada. A história dessa
 primeira fase está em [`notebooks/apresentacao.ipynb`](./notebooks/apresentacao.ipynb), e os scripts
