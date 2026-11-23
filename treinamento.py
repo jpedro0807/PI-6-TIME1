@@ -128,8 +128,9 @@ class FlorestaProporcao(RegressorMixin, BaseEstimator):
     normal), com peso = escala para os produtos grandes continuarem pesando como no estoque. Assim um produto
     de 0,1/dia e um de 5.000/dia ficam comparáveis e cada um aprende a época com os dezembros dos outros.
     Entram também as características relativas (lag1, m3, mesmo mês do ano anterior ... divididos pela escala).
-    No experimento da 3ª rodada (validação 2014 e 2015) foi melhor que a floresta em volume em 8 de 12 distâncias;
-    em h=8 o erro família x mês caiu de 9,1% para 8,1%."""
+    Na 4ª rodada (validação 2014 e 2015) não foi escolhida em nenhuma distância: erro família x mês de 14,2% contra
+    13,8% da floresta em volume. (Um teste rápido anterior parecia mostrar 8,1% em h=8, mas tinha um erro: usava o
+    real para converter por dia -> total do mês e zerava a previsão dos produtos que não venderam.)"""
 
     RELATIVAS = ["lag1", "lag2", "lag3", "m3", "m6", "mesmo_mes_1a", "mesmo_mes_2a", "prev_sazonal",
                  "media_ano_anterior_e_12m"]
