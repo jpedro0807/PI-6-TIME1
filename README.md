@@ -20,6 +20,7 @@ antigos continuam no histórico do git.
 | `analisar_favorita.py` | Análise exploratória da sazonalidade (gráficos em `modelos_favorita/exploracao/`). |
 | `notebooks/verificacao_modelo.ipynb` | **Checagem**: o modelo previu certo? Real × previsto, por mês, família, produto e distância. |
 | `notebooks/apresentacao.ipynb` | A história completa: fase Instacart (seções 1–8) e fase Favorita (seção 9). |
+| `graficos_modelo.py` | Gráficos da escolha (validação por distância) e da margem de erro (checagem por produto e família). |
 | `app.py` | Interface simples (Flask) para consultar a previsão por família e produto. |
 | `slides/` | Slides em HTML gerados por `slides/gerar_slides.py`. |
 
@@ -58,6 +59,7 @@ python3 main.py --etapas preparar        # uma vez: train.csv -> agregados (~2 m
 python3 analisar_favorita.py             # opcional: gráficos de sazonalidade
 python3 main.py                          # escolher + checar + prever
 python3 main.py --horizontes 1 6 12 --arvores 30   # teste rápido (não serve para decidir)
+python3 graficos_modelo.py               # gráficos da escolha e da margem de erro
 python3 slides/gerar_slides.py           # slides com os números da última rodada
 python3 app.py                           # interface em http://127.0.0.1:8050
 ```
@@ -81,5 +83,7 @@ Rode um treino por vez: a floresta usa todos os núcleos.
 | Teste rápido (3 horizontes) escolheu a média de 3 meses | Sem dezembro na validação | Decidir só com os 12 meses |
 | Floresta de h=8 prevê venda de produtos parados | Nenhuma característica de "parado há quanto tempo" | 3ª rodada: `meses_sem_venda` (abril/2018 da cerveja 205k → 202k; ajudou pouco) |
 | Teste rápido: "média ano anterior + 12 meses" parecia sempre melhor | Comparada sem a média de 3 meses | Entrou nas regras e **não foi escolhida**; é a melhor na checagem (6,1% × 6,6%), mas a checagem não pode decidir |
-| Modelos de ML perdiam para as regras simples em quase todo h | Aprendiam o volume (0,1 a 5.000 por dia): a árvore gasta os cortes separando a escala | 4ª rodada: **floresta em proporção** (alvo = y ÷ média 12m, peso = escala), melhor que a floresta em 8 de 12 h na validação; um modelo único para todos os h foi testado e não ganhou em nenhum |
+| Modelos de ML perdiam para as regras simples em quase todo h | Aprendiam o volume (0,1 a 5.000 por dia): a árvore gasta os cortes separando a escala | 4ª rodada: **floresta em proporção** (alvo = y ÷ média 12m, peso = escala) entrou como candidata e **não foi escolhida** (14,2% × 13,8% da floresta); um modelo único para todos os h também não ganhou |
+| Teste rápido dizia que a floresta em proporção ganhava em h=8 (8,1%) | O script de teste usava o real para converter "por dia" em "total do mês" e zerava a previsão de quem não vendeu (vazamento) | A rodada oficial do `main.py` (sem o erro) deu 9,9% e decidiu; teste rápido nunca substitui a rodada oficial |
+| Família PREPARED FOODS com erro de +65% | 39% do volume veio de códigos de produto novos, que substituíram os antigos | Comparar com o real da família inteira: +1% (`graficos_modelo.py`) |
 | Gráfico sem dezembros | Filtro "mês completo" (dezembro tem 30 dias na base) | Filtro por `dias_com_dados >= 28` |

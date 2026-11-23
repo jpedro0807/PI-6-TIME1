@@ -284,6 +284,15 @@ escolhido = melhor_base if not ganham else \\
         corpo = f'<div class="duas"><div>{regras}<p class="arquivo">treinamento.py · escolher_modelo()</p></div><div>{pendente("escolha do modelo")}</div></div>'
     add("Decisão · Como o modelo foi escolhido (regras no código)", corpo, "Resultados")
 
+    GRA = MOD / "graficos"
+    add("Decisão · Por que este modelo", f"""
+      <div class="img-larga">{img(GRA / "escolha_por_h.png", "validação por distância")}</div>
+      <div class="duas"><div><h3>Como ler</h3><p>Para cada distância h (meses à frente), a melhor <b>regra simples</b> (azul) e o melhor
+        <b>modelo de ML</b> que passa na R2 (laranja), nas validações 2014 e 2015. O círculo marca quem as regras R1–R4 escolheram.</p></div>
+      <div><h3>Por que ficou assim</h3><p>As regras simples erram menos em 11 de 12 distâncias; o ML só ganha em h = 8. Com ~4 anos de
+        base, cada produto tem 3–4 dezembros para aprender: pouco para um modelo, suficiente para "repetir o ano passado".
+        Se a regra simples ganha, ela é escolhida — e isso é resultado, não falha.</p></div></div>""", "Resultados")
+
     # 15. checagem
     chk = ler_json("checagem.json")
     if chk and (MOD / "checagem_real_x_previsto_cerveja.csv").exists():
@@ -303,6 +312,23 @@ escolhido = melhor_base if not ganham else \\
     else:
         corpo = pendente("checagem (real × previsto em set/2016 a ago/2017)")
     add("Checagem · O modelo previu certo?", corpo, "Resultados")
+
+    add("Checagem · Contra cada regra simples", f"""
+      <div class="img-larga">{img(GRA / "checagem_rivais.png", "checagem contra os rivais")}</div>
+      <div><h3>Leitura honesta</h3><p>No ano que ninguém viu, o escolhido ficou em <b>empate técnico</b> com as melhores regras
+        (diferença &lt; 0,5 ponto → aprovado pela R4). A "média ano anterior + 12 meses" foi a melhor na checagem, mas
+        <b>perdeu na validação</b>; trocar agora seria escolher olhando a prova.</p>
+        <p class="nota">Arquivo: graficos_modelo.py · checagem_rivais.png</p></div>""", "Resultados")
+
+    add("Margem de erro · Dá para usar no estoque?", f"""
+      <div class="duas"><div>{img(GRA / "erro_por_produto.png", "erro por produto")}
+        <p class="nota">Produto a produto, no ano: 45% do volume com erro de até 10% e 71% com até 20%.
+        Os produtos com erro &gt; 50% são, em geral, pequenos ou saindo de linha (8% do volume).</p></div>
+      <div>{img(GRA / "erro_por_familia.png", "erro por família")}
+        <p class="nota">Família inteira (inclui produtos lançados depois da origem, que o modelo não conhece): quase todas
+        dentro de ±10%. A falta (azul) vem sobretudo desses lançamentos: 5% do volume.</p></div></div>
+      <div class="faixa"><b>Uso recomendado:</b> planejar por <b>família × mês</b> (erro de 6,6%) com estoque de segurança de ~10%;
+        por produto, usar como ponto de partida e revisar os de erro alto.</div>""", "Resultados")
 
     # 16. checagem cerveja mês a mês
     if (MOD / "checagem_real_x_previsto_cerveja.csv").exists():
@@ -344,7 +370,8 @@ escolhido = melhor_base if not ganham else \\
       <tr><td>2ª rodada: de novo a "média de 3 meses", <b>reprovada</b> na checagem</td><td>Uma escolha só para todas as distâncias: ela é ótima a 1–3 meses, péssima para dezembro a 4 meses</td><td><b>Escolha por distância h</b>: as mesmas regras, um vencedor por h</td></tr>
       <tr><td>Floresta de h=8 previa venda de produtos parados (abril/2018 da cerveja inflado)</td><td>Nenhuma característica dizia há quanto tempo o produto não vendia</td><td>Nova característica <b>meses sem venda</b> (3ª rodada): 205k → 202k, ajudou pouco</td></tr>
       <tr><td>Teste rápido: "média ano anterior + 12 meses" parecia ganhar sempre</td><td>Comparada só com 2 regras, sem a média de 3 meses</td><td>Entrou como candidata nas regras: <b>não foi escolhida</b> (melhor só na checagem, que não pode decidir)</td></tr>
-      <tr><td>Modelos de ML perdiam para regras simples em quase todo h</td><td>Aprendiam o volume (0,1 a 5.000/dia): a árvore gasta os cortes separando a escala</td><td><b>Floresta em proporção</b> (y ÷ média 12m): melhor que a floresta em 8 de 12 h. Um modelo só para todos os h foi testado e <b>não</b> ganhou</td></tr>
+      <tr><td>Modelos de ML perdiam para regras simples em quase todo h</td><td>Aprendiam o volume (0,1 a 5.000/dia): a árvore gasta os cortes separando a escala</td><td><b>Floresta em proporção</b> (y ÷ média 12m) entrou como candidata: <b>não foi escolhida</b> em nenhum h. Um modelo só para todos os h também não ganhou</td></tr>
+      <tr><td>Experimento dizia que a floresta em proporção ganhava em h=8 (8,1%)</td><td>O script de teste usava o <b>real</b> para converter "por dia" em "total do mês": zerava a previsão onde o produto não vendeu (vazamento)</td><td>Rodada oficial pelo <code>main.py</code> (sem o erro): 9,9%, não escolhida. Teste rápido nunca substitui a rodada oficial</td></tr>
       <tr><td>Ridge com viés de <b>+169%</b></td><td>% de promoção é quase sempre 0; padronizada, 100% virava 36 desvios-padrão → em log, ×milhares</td><td>Promoção fica na escala 0–1</td></tr>
       <tr><td>Ridge ainda com ~+57%</td><td>Em log a reta prevê a mediana; voltar do log infla a soma (Jensen). Peso por volume piorou (+108%)</td><td>Mantida como candidata; a regra R2 elimina</td></tr>
       <tr><td>"Crescimento" de 1.000×</td><td>Produto que quase não vendia e passou a vender</td><td>Limitado a 0–5</td></tr>
