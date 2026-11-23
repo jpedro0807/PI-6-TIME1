@@ -360,8 +360,8 @@ escolhido = melhor_base if not ganham else \\
         ~4 mil na previsão). A cerveja é só o destaque.</p></div>
       <div><h3>Por que não PR-AUC aqui</h3><p>Precision-recall avalia modelos de <b>Sim/Não</b>: foi o caso do modelo A do Instacart
         (coluna Sim/Não com limiar na curva PR). Na fase 2 o modelo prevê <b>quantas unidades</b> vão vender → erro em volume (WAPE e viés).</p>
-        <h3>Interface simples</h3><p><code>python3 app.py</code> → escolha a família ou o produto e veja histórico, previsão de 12 meses,
-        checagem e o modelo usado.</p></div></div>""", "Resultados")
+        <h3>Dashboard</h3><p><code>python3 app.py</code> → filtre por família ou produto (ou clique na tabela) e veja a previsão de
+        12 meses, o real × previsto na checagem, erro do ano, erro mês a mês, pico, erro por distância e o modelo usado em cada mês.</p></div></div>""", "Resultados")
 
     # 18. erros e correções
     add("O que deu errado na fase 2 — e como corrigimos", """

@@ -212,8 +212,8 @@ escolhido = melhor_base if not ganham else \
         ~4 mil na previsão). A cerveja é só o destaque.</p></div>
       <div><h3>Por que não PR-AUC aqui</h3><p>Precision-recall avalia modelos de <b>Sim/Não</b>: foi o caso do modelo A do Instacart
         (coluna Sim/Não com limiar na curva PR). Na fase 2 o modelo prevê <b>quantas unidades</b> vão vender → erro em volume (WAPE e viés).</p>
-        <h3>Interface simples</h3><p><code>python3 app.py</code> → escolha a família ou o produto e veja histórico, previsão de 12 meses,
-        checagem e o modelo usado.</p></div></div></div><div class="rodape"><span>PI-6 · Mercado, lembra?</span><span>22 / 25</span></div></section><section class="slide "><div class="topo"><h2>O que deu errado na fase 2 — e como corrigimos</h2><span class="secao">Lições</span></div><div class="corpo">
+        <h3>Dashboard</h3><p><code>python3 app.py</code> → filtre por família ou produto (ou clique na tabela) e veja a previsão de
+        12 meses, o real × previsto na checagem, erro do ano, erro mês a mês, pico, erro por distância e o modelo usado em cada mês.</p></div></div></div><div class="rodape"><span>PI-6 · Mercado, lembra?</span><span>22 / 25</span></div></section><section class="slide "><div class="topo"><h2>O que deu errado na fase 2 — e como corrigimos</h2><span class="secao">Lições</span></div><div class="corpo">
       <table class="tab"><thead><tr><th>Problema</th><th>Causa</th><th>Correção</th></tr></thead><tbody>
       <tr><td>1ª rodada: a "média de 3 meses" ganhou de tudo; dezembro da cerveja <b>−48%</b></td><td>Meses sem registro (jan–mai/2015, jun/2014) lidos como venda zero</td><td>Buracos viram NaN; baseline sazonal da família; validação em 2 anos</td></tr>
       <tr><td>2ª rodada: de novo a "média de 3 meses", <b>reprovada</b> na checagem</td><td>Uma escolha só para todas as distâncias: ela é ótima a 1–3 meses, péssima para dezembro a 4 meses</td><td><b>Escolha por distância h</b>: as mesmas regras, um vencedor por h</td></tr>

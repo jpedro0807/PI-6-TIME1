@@ -21,7 +21,7 @@ antigos continuam no histórico do git.
 | `notebooks/verificacao_modelo.ipynb` | **Checagem**: o modelo previu certo? Real × previsto, por mês, família, produto e distância. |
 | `notebooks/apresentacao.ipynb` | A história completa: fase Instacart (seções 1–8) e fase Favorita (seção 9). |
 | `graficos_modelo.py` | Gráficos da escolha (validação por distância) e da margem de erro (checagem por produto e família). |
-| `app.py` | Interface simples (Flask) para consultar a previsão por família e produto. |
+| `app.py` | **Dashboard** (Dash + Plotly): filtra por família e produto; previsão × real na checagem, erro do ano, erro mês a mês, viés, pico, erro por distância e tabela de produtos. |
 | `slides/` | Slides em HTML gerados por `slides/gerar_slides.py`. |
 
 `dados_favorita/` fica fora do git (~5 GB).
@@ -51,7 +51,7 @@ Previsão direta: um modelo por distância (1 a 12 meses). Unidade: vendas **por
 
 ## Como rodar
 
-Pré-requisitos: `pandas`, `numpy`, `scikit-learn`, `matplotlib`, `flask`, `jupyter` (e `kaggle` para baixar).
+Pré-requisitos: `pandas`, `numpy`, `scikit-learn`, `matplotlib`, `dash`, `plotly`, `jupyter` (e `kaggle` para baixar).
 
 ```bash
 python3 baixar_favorita.py               # precisa do token do Kaggle em ~/.kaggle/
@@ -61,7 +61,7 @@ python3 main.py                          # escolher + checar + prever
 python3 main.py --horizontes 1 6 12 --arvores 30   # teste rápido (não serve para decidir)
 python3 graficos_modelo.py               # gráficos da escolha e da margem de erro
 python3 slides/gerar_slides.py           # slides com os números da última rodada
-python3 app.py                           # interface em http://127.0.0.1:8050
+python3 app.py                           # dashboard em http://127.0.0.1:8050
 ```
 
 **Treino para todos os produtos:** cada horizonte treina com todos os produtos que já existiam na origem
