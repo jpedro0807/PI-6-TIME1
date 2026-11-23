@@ -1,121 +1,288 @@
-"""Interface simples (Flask): consultar a previsão de vendas por família e por produto.
+"""Dashboard (Dash + Plotly): previsão do modelo x real, por família e por produto.
 
-Mostra, para a família (ou produto) escolhida: histórico mensal, previsão dos próximos 12 meses, a
-checagem (real x previsto no ano que o modelo não viu) e qual modelo foi escolhido e por quê.
+Filtros: família e produto (ou clique numa linha da tabela de produtos).
+Mostra:
+  - indicadores: previsão dos próximos 12 meses, real x previsto no ano da checagem, erro do ano, erro mês a mês
+    (WAPE), viés, mês de pico previsto, variação prevista sobre o último ano;
+  - gráfico: histórico real, o que o modelo previu no ano da checagem (set/2016–ago/2017, que ele não viu) e a
+    previsão de set/2017 a ago/2018;
+  - real x previsto mês a mês na checagem (com o modelo usado em cada mês) e o erro por distância h;
+  - tabela dos produtos da família com o erro de cada um (clique para filtrar).
 
 Uso (da pasta do projeto, depois de `python3 main.py`):
     python3 app.py            # abre em http://127.0.0.1:8050
 """
-import io
 import json
 import os
 from pathlib import Path
 
-import matplotlib
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
+import numpy as np
 import pandas as pd
-from flask import Flask, Response, render_template_string, request
+import plotly.graph_objects as go
+from dash import Dash, Input, Output, State, dash_table, dcc, html, no_update
 
 RAIZ = Path(__file__).resolve().parent
 MOD = RAIZ / "modelos_favorita"
 AGG = RAIZ / "dados_favorita" / "agregados"
-app = Flask(__name__)
+TODOS = "__todos__"
+# paleta: identidade das séries em ordem fixa (real, previsto na checagem, previsão) + tintas de texto
+REAL, PREV_CHK, PREV_FUT = "#2a78d6", "#eb6834", "#1baf7a"
+TINTA, TINTA2, GRADE, FUNDO = "#0b0b0b", "#52514e", "#e6e5e0", "#fcfcfb"
+NOMES = {"baseline_mesmo_mes_ano_anterior": "mesmo mês do ano anterior", "baseline_media_3m": "média 3 meses",
+         "baseline_media_12m": "média 12 meses", "baseline_sazonal_familia": "nível × época da família",
+         "baseline_media_ano_anterior_e_12m": "média (ano anterior + 12m)", "floresta_aleatoria": "floresta aleatória",
+         "floresta_proporcao": "floresta em proporção", "hist_gradient_boosting_poisson": "gradient boosting"}
 
 
-def carregar():
-    prev = pd.read_csv(MOD / "previsao_produtos_12m.csv")
-    hist = pd.read_csv(AGG / "produto_mes.csv", usecols=["mes", "item_nbr", "vendas_liquidas", "family", "dias_com_dados"])
-    chk = pd.read_csv(MOD / "checagem_produto_mes.csv.gz")
-    dec = json.loads((MOD / "decisao_modelo.json").read_text(encoding="utf-8"))
-    info = json.loads((MOD / "checagem.json").read_text(encoding="utf-8"))
-    return prev, hist, chk, dec, info
-
-
-PREV, HIST, CHK, DEC, INFO = carregar()
+# ---------------------------------------------------------------- dados (lidos uma vez)
+PREV = pd.read_csv(MOD / "previsao_produtos_12m.csv")
+CHK = pd.read_csv(MOD / "checagem_produto_mes.csv.gz")
+CHK = CHK[CHK.y.notna()]                                    # meses em buraco de registro não têm real
+HIST = pd.read_csv(AGG / "produto_mes.csv", usecols=["mes", "item_nbr", "vendas_liquidas", "family", "class",
+                                                      "perishable", "dias_com_dados"])
+DEC = json.loads((MOD / "decisao_modelo.json").read_text(encoding="utf-8"))
+INFO = json.loads((MOD / "checagem.json").read_text(encoding="utf-8"))
 MODELO = INFO["modelo"]
+ESCOLHA = {int(h): m for h, m in DEC["escolha_por_h"].items()}
+MESES_CHK = sorted(CHK.mes.unique())
+ITENS = HIST.drop_duplicates("item_nbr").set_index("item_nbr")[["family", "class", "perishable"]]
 FAMILIAS = sorted(PREV.family.unique())
 
 
+def rotulo(item):
+    i = ITENS.loc[item]
+    return f"item {item} · classe {i['class']}{' · perecível' if i.perishable else ''}"
+
+
 def filtrar(df, familia, produto):
-    df = df[df.family == familia]
-    return df[df.item_nbr == int(produto)] if produto else df
+    if familia != TODOS:
+        df = df[df.family == familia]
+    return df[df.item_nbr == int(produto)] if produto not in (None, "", TODOS) else df
 
 
-PAGINA = """
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Mercado, lembra? — previsão</title>
-<style>body{font-family:system-ui,sans-serif;margin:0;background:#f3f5f8;color:#1d2330}
-header{background:#1f3a5f;color:#fff;padding:14px 24px}header b{color:#e8a33d}
-main{max-width:1100px;margin:16px auto;padding:0 16px}form{display:flex;gap:12px;align-items:end;flex-wrap:wrap}
-label{font-size:13px;color:#5b6577;display:flex;flex-direction:column;gap:4px}select,button{padding:6px 10px;font-size:14px}
-.cartao{background:#fff;border-radius:6px;padding:14px 18px;margin:14px 0;box-shadow:0 1px 4px rgba(0,0,0,.08)}
-.kpis{display:flex;gap:12px;flex-wrap:wrap}.kpi{background:#1f3a5f;color:#fff;border-radius:6px;padding:10px 16px}
-.kpi .v{font-size:22px;color:#e8a33d;font-weight:700}table{border-collapse:collapse;font-size:13px}
-td,th{border:1px solid #d8dde6;padding:4px 10px;text-align:right}th{background:#eef1f6}img{max-width:100%}
-.ok{color:#2e8b57;font-weight:700}.nok{color:#c0392b;font-weight:700}</style></head><body>
-<header><b>Mercado, lembra?</b> · previsão de vendas por produto e família (Corporación Favorita)</header><main>
-<form class="cartao" method="get">
- <label>Família<select name="familia" onchange="this.form.produto.value='';this.form.submit()">
- {% for f in familias %}<option {{'selected' if f==familia}}>{{f}}</option>{% endfor %}</select></label>
- <label>Produto (opcional)<select name="produto"><option value="">todos da família</option>
- {% for p in produtos %}<option value="{{p}}" {{'selected' if p|string==produto}}>{{p}}</option>{% endfor %}</select></label>
- <button>Ver</button></form>
-<div class="cartao kpis">
- <div class="kpi"><div class="v">{{ "{:,.0f}".format(total_prev).replace(",", ".") }}</div>unidades previstas (12 meses)</div>
- <div class="kpi"><div class="v">{{pico}}</div>mês de maior venda previsto</div>
- <div class="kpi"><div class="v">{{erro_chk}}</div>erro no ano da checagem</div>
- <div class="kpi"><div class="v">{{n_prod}}</div>produtos</div></div>
-<div class="cartao"><img src="/grafico?familia={{familia|urlencode}}&produto={{produto}}" alt="gráfico"></div>
-<div class="cartao"><h3>Previsão mês a mês</h3><table><tr>{% for m in meses %}<th>{{m}}</th>{% endfor %}</tr>
-<tr>{% for v in valores %}<td>{{ "{:,.0f}".format(v).replace(",", ".") }}</td>{% endfor %}</tr></table></div>
-<div class="cartao"><h3>Modelo usado: {{modelo}}</h3><ul>{% for p in passos %}<li>{{p}}</li>{% endfor %}</ul>
-<p>Checagem (set/2016–ago/2017, ano que o modelo não viu): WAPE família×mês {{ "%.1f"|format(wape*100) }}% —
-<span class="{{'ok' if aprovado else 'nok'}}">{{'APROVADO' if aprovado else 'REPROVADO'}}</span> contra o melhor baseline ({{rival}}).</p></div>
-</main></body></html>"""
+def fmt(v, casas=0):
+    return "—" if v is None or not np.isfinite(v) else f"{v:,.{casas}f}".replace(",", "X").replace(".", ",").replace("X", ".")
 
 
-@app.route("/")
-def inicio():
-    familia = request.args.get("familia", "LIQUOR,WINE,BEER")
-    produto = request.args.get("produto", "")
+def pct(v, sinal=True):
+    return "—" if v is None or not np.isfinite(v) else (f"{v:+.1%}" if sinal else f"{v:.1%}").replace(".", ",")
+
+
+# ---------------------------------------------------------------- cálculos
+def indicadores(familia, produto):
     p = filtrar(PREV, familia, produto)
-    mensal = p.groupby("mes").previsao_mes.sum()
-    c = filtrar(CHK[CHK.y.notna()], familia, produto)
-    erro = f"{c[MODELO].sum() / c.y.sum() - 1:+.1%}" if len(c) and c.y.sum() > 0 else "—"
-    return render_template_string(
-        PAGINA, familias=FAMILIAS, familia=familia, produto=produto,
-        produtos=sorted(PREV[PREV.family == familia].item_nbr.unique()), total_prev=mensal.sum(),
-        pico=mensal.idxmax() if len(mensal) else "—", erro_chk=erro, n_prod=p.item_nbr.nunique(),
-        meses=list(mensal.index), valores=list(mensal.values), modelo="escolha por distância (um vencedor para cada número de meses à frente)",
-        passos=[f"{h} {'mês' if h == '1' else 'meses'} à frente: {n}" for h, n in DEC["escolha_por_h"].items()],
-        wape=INFO["wape_familia_mes"][MODELO], aprovado=INFO["aprovado"], rival=INFO["rival"])
-
-
-@app.route("/grafico")
-def grafico():
-    familia = request.args.get("familia", "LIQUOR,WINE,BEER")
-    produto = request.args.get("produto", "")
+    c = filtrar(CHK, familia, produto)
     h = filtrar(HIST, familia, produto)
-    h = h[h.dias_com_dados >= 28].groupby("mes").vendas_liquidas.sum()          # sem ago/2017 (15 dias)
-    c = filtrar(CHK[CHK.y.notna() & (CHK.mes < "2017-08")], familia, produto).groupby("mes")[MODELO].sum()  # ago/2017: 15 dias
+    mensal = p.groupby("mes").previsao_mes.sum()
+    cm = c.groupby("mes")[["y", MODELO]].sum()
+    real, prev = cm.y.sum(), cm[MODELO].sum()
+    real_inteiro = h[h.mes.isin(MESES_CHK)].vendas_liquidas.sum()      # inclui produtos lançados depois da origem
+    # variação prevista: set–jul previsto (2017/18) ÷ set–jul real (2016/17). Agosto fica fora: na base, ago/2017
+    # só tem 15 dias, e comparar com ele inflaria a variação.
+    real_11 = h[h.mes.isin(MESES_CHK[:-1])].vendas_liquidas.sum()
+    prev_11 = mensal.iloc[:-1].sum()
+    return {
+        "previsao_12m": mensal.sum(),
+        "pico": mensal.idxmax() if len(mensal) else "—",
+        "real_chk": real, "prev_chk": prev,
+        "erro_ano": prev / real - 1 if real > 0 else np.nan,
+        "wape_mes": np.abs(cm[MODELO] - cm.y).sum() / real if real > 0 else np.nan,
+        "variacao": prev_11 / real_11 - 1 if real_11 > 0 else np.nan,
+        "novos": 1 - real / real_inteiro if real_inteiro > 0 else np.nan,
+        "n_produtos": p.item_nbr.nunique(),
+    }
+
+
+def figura_linha(familia, produto):
+    h = filtrar(HIST, familia, produto)
+    h = h[h.dias_com_dados >= 28].groupby("mes").vendas_liquidas.sum()     # sem ago/2017 (só 15 dias na base)
+    c = filtrar(CHK[CHK.mes < "2017-08"], familia, produto).groupby("mes")[MODELO].sum()
     p = filtrar(PREV, familia, produto).groupby("mes").previsao_mes.sum()
-    fig, ax = plt.subplots(figsize=(11, 4))
-    para_data = lambda s: pd.PeriodIndex(s.index, freq="M").to_timestamp()
-    ax.plot(para_data(h), h.values, "k-", label="real")
-    ax.plot(para_data(c), c.values, "o--", label="previsto na checagem")
-    ax.plot(para_data(p), p.values, "s-", color="#e8a33d", label="previsão 12 meses")
-    ax.set_title(f"{familia}{' · produto ' + produto if produto else ''}: unidades por mês")
-    ax.grid(alpha=.3)
-    ax.legend()
-    fig.tight_layout()
-    buf = io.BytesIO()
-    fig.savefig(buf, format="png", dpi=100)
-    plt.close(fig)
-    return Response(buf.getvalue(), mimetype="image/png")
+    data = lambda s: pd.PeriodIndex(s.index, freq="M").to_timestamp()
+    fig = go.Figure()
+    fig.add_trace(go.Scatter(x=data(h), y=h.values, name="real", mode="lines", line=dict(color=REAL, width=2)))
+    fig.add_trace(go.Scatter(x=data(c), y=c.values, name="previsto na checagem (ano que o modelo não viu)",
+                             mode="lines+markers", line=dict(color=PREV_CHK, width=2, dash="dot"), marker=dict(size=8)))
+    fig.add_trace(go.Scatter(x=data(p), y=p.values, name="previsão set/2017–ago/2018", mode="lines+markers",
+                             line=dict(color=PREV_FUT, width=2), marker=dict(size=8, symbol="square")))
+    fig.add_vrect(x0="2016-08-16", x1="2017-07-16", fillcolor=PREV_CHK, opacity=0.06, line_width=0,
+                  annotation_text="checagem", annotation_position="top left")
+    estilo(fig, "unidades por mês")
+    return fig
+
+
+def tabela_checagem(familia, produto):
+    c = filtrar(CHK, familia, produto).groupby(["mes", "h"])[["y", MODELO]].sum().reset_index()
+    c["erro"] = np.where(c.y > 0, c[MODELO] / c.y - 1, np.nan)
+    linhas = [{"mes": r.mes + (" (15 dias)" if r.mes == "2017-08" else ""), "real": fmt(r.y),
+               "previsto": fmt(r[MODELO]), "erro": pct(r.erro), "h": int(r.h),
+               "modelo": NOMES.get(ESCOLHA[int(r.h)], ESCOLHA[int(r.h)])} for _, r in c.iterrows()]
+    return linhas, c
+
+
+def figura_barras(c):
+    fig = go.Figure()
+    fig.add_trace(go.Bar(x=c.mes, y=c.y, name="real", marker_color=REAL, marker_line=dict(color=FUNDO, width=2)))
+    fig.add_trace(go.Bar(x=c.mes, y=c[MODELO], name="previsto", marker_color=PREV_CHK,
+                         marker_line=dict(color=FUNDO, width=2),
+                         customdata=np.stack([c.erro * 100], axis=-1),
+                         hovertemplate="previsto %{y:,.0f}<br>erro %{customdata[0]:+.1f}%<extra></extra>"))
+    fig.update_layout(barmode="group", bargap=0.25)
+    estilo(fig, "unidades no mês")
+    return fig
+
+
+def figura_erro_h(familia, produto):
+    c = filtrar(CHK, familia, produto)
+    g = c.groupby("h").apply(lambda d: np.abs(d[MODELO] - d.y).sum() / max(d.y.sum(), 1e-9), include_groups=False)
+    fig = go.Figure(go.Bar(x=[f"h={h}" for h in g.index], y=g.values * 100, marker_color=REAL,
+                           marker_line=dict(color=FUNDO, width=2),
+                           text=[pct(v, False) for v in g.values], textposition="outside",
+                           hovertemplate="%{x}: %{y:.1f}%<extra></extra>"))
+    estilo(fig, "erro produto × mês (WAPE, %)", legenda=False)
+    fig.update_yaxes(range=[0, max(g.max() * 100 * 1.25, 5)])
+    return fig
+
+
+def tabela_produtos(familia):
+    if familia == TODOS:
+        return []
+    c = CHK[CHK.family == familia].groupby("item_nbr")[["y", MODELO]].sum()
+    fr = CHK[CHK.family == familia].groupby("item_nbr").frequente.first()
+    p = PREV[PREV.family == familia].groupby("item_nbr").previsao_mes.sum()
+    t = pd.DataFrame({"real": c.y, "prev": c[MODELO], "frequente": fr, "previsao": p}).fillna({"previsao": 0})
+    t["erro"] = np.where(t.real > 0, t.prev / t.real - 1, np.nan)
+    t = t.sort_values("real", ascending=False)
+    return [{"item_nbr": int(i), "produto": rotulo(i), "tipo": "frequente" if r.frequente else "raro",
+             "real": fmt(r.real), "prev": fmt(r.prev), "erro": pct(r.erro),
+             "erro_abs": abs(r.erro) if np.isfinite(r.erro) else 9.99, "previsao": fmt(r.previsao)}
+            for i, r in t.iterrows()]
+
+
+def estilo(fig, titulo_y, legenda=True):
+    fig.update_layout(template="plotly_white", paper_bgcolor=FUNDO, plot_bgcolor=FUNDO, height=340,
+                      margin=dict(l=60, r=20, t=30, b=40), hovermode="x unified" if legenda else "closest",
+                      font=dict(family="system-ui, sans-serif", color=TINTA2, size=12), showlegend=legenda,
+                      legend=dict(orientation="h", y=1.12, x=0, font=dict(color=TINTA)), separators=",.")
+    fig.update_xaxes(showgrid=False, linecolor="#b9b8b1")
+    fig.update_yaxes(title=titulo_y, gridcolor=GRADE, zeroline=False, rangemode="tozero")
+
+
+# ---------------------------------------------------------------- layout
+def cartao_kpi(id_, legenda):
+    return html.Div([html.Div(id=id_, className="v"), html.Div(legenda, className="l")], className="kpi")
+
+
+CSS = f"""
+body{{margin:0;background:#f3f3f0;font-family:system-ui,sans-serif;color:{TINTA}}}
+header{{background:#1f3a5f;color:#fff;padding:14px 24px;font-size:17px}} header b{{color:#e8a33d}}
+main{{max-width:1240px;margin:0 auto;padding:12px 16px 40px}}
+.cartao{{background:{FUNDO};border-radius:8px;padding:14px 18px;margin:12px 0;box-shadow:0 1px 3px rgba(0,0,0,.07)}}
+.filtros{{display:flex;gap:16px;flex-wrap:wrap;align-items:end}} .filtros>div{{min-width:260px;flex:1}}
+.filtros label{{font-size:12px;color:{TINTA2};display:block;margin-bottom:4px}}
+.kpis{{display:grid;grid-template-columns:repeat(7,1fr);gap:10px}}
+@media(max-width:1100px){{.kpis{{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}}}}
+.kpi{{background:{FUNDO};border-radius:8px;padding:12px 14px;box-shadow:0 1px 3px rgba(0,0,0,.07)}}
+.kpi .v{{font-size:19px;font-weight:700;color:{TINTA}}} .kpi .l{{font-size:12px;color:{TINTA2};margin-top:2px}}
+h3{{margin:2px 0 6px;font-size:15px}} .nota{{font-size:12px;color:{TINTA2}}}
+.duas{{display:grid;grid-template-columns:1.4fr 1fr;gap:12px}} @media(max-width:900px){{.duas{{grid-template-columns:1fr}}}}
+"""
+
+app = Dash(__name__, title="Mercado, lembra? — dashboard")
+app.index_string = app.index_string.replace("</head>", f"<style>{CSS}</style></head>")
+app.layout = html.Div([
+    html.Header([html.B("Mercado, lembra?"), " · previsão do modelo × real, por família e produto (Corporación Favorita)"]),
+    html.Main([
+        html.Div([
+            html.Div([html.Label("Família"), dcc.Dropdown(
+                [{"label": "Todas as famílias", "value": TODOS}] + [{"label": f, "value": f} for f in FAMILIAS],
+                "LIQUOR,WINE,BEER", id="familia", clearable=False)]),
+            html.Div([html.Label("Produto (digite o número para buscar)"),
+                      dcc.Dropdown(id="produto", placeholder="todos os produtos da família")]),
+        ], className="cartao filtros"),
+        html.Div([cartao_kpi("k-prev", "previsão set/2017–ago/2018 (unidades)"),
+                  cartao_kpi("k-var", "variação prevista (set–jul) sobre o real do ano anterior"),
+                  cartao_kpi("k-pico", "mês de maior venda previsto"),
+                  cartao_kpi("k-real", "real × previsto na checagem (set/16–ago/17)"),
+                  cartao_kpi("k-erro", "erro do ano na checagem (+ sobra, − falta)"),
+                  cartao_kpi("k-wape", "erro mês a mês na checagem (WAPE)"),
+                  cartao_kpi("k-n", "produtos")], className="kpis"),
+        html.Div([html.H3("Histórico, checagem e previsão"), dcc.Graph(id="g-linha", config={"displaylogo": False}),
+                  html.Div(id="nota", className="nota")], className="cartao"),
+        html.Div([
+            html.Div([html.H3("Checagem: real × previsto mês a mês"), dcc.Graph(id="g-barras", config={"displaylogo": False})],
+                     className="cartao"),
+            html.Div([html.H3("Erro por distância (meses à frente)"), dcc.Graph(id="g-h", config={"displaylogo": False}),
+                      html.Div("h = quantos meses depois do fim do treino (ago/2016). Cada h tem o seu modelo.",
+                               className="nota")], className="cartao"),
+        ], className="duas"),
+        html.Div([html.H3("Checagem mês a mês e modelo usado"), dash_table.DataTable(
+            id="t-chk", columns=[{"name": n, "id": i} for i, n in [("mes", "mês"), ("real", "real"), ("previsto", "previsto"),
+                                                                  ("erro", "erro"), ("h", "h"), ("modelo", "modelo usado")]],
+            style_cell={"fontFamily": "system-ui", "fontSize": 13, "padding": "4px 10px", "textAlign": "right"},
+            style_header={"backgroundColor": "#eef1f6", "fontWeight": 600}, style_as_list_view=True)], className="cartao"),
+        html.Div([html.H3(id="t-prod-titulo"), dash_table.DataTable(
+            id="t-prod", columns=[{"name": n, "id": i} for i, n in [
+                ("produto", "produto"), ("tipo", "frequente/raro"), ("real", "real na checagem"), ("prev", "previsto na checagem"),
+                ("erro", "erro do ano"), ("previsao", "previsão 12 meses")]],
+            page_size=12, sort_action="native", filter_action="native",
+            style_cell={"fontFamily": "system-ui", "fontSize": 13, "padding": "4px 10px", "textAlign": "right"},
+            style_cell_conditional=[{"if": {"column_id": "produto"}, "textAlign": "left"}],
+            style_header={"backgroundColor": "#eef1f6", "fontWeight": 600}, style_as_list_view=True,
+            style_data_conditional=[
+                {"if": {"filter_query": "{erro_abs} > 0.5"}, "color": "#c0392b"},
+                {"if": {"filter_query": "{erro_abs} <= 0.1"}, "color": "#1c7c54"}]),
+            html.Div("Clique numa linha para ver o produto. Verde: erro do ano até 10%; vermelho: acima de 50%. "
+                     "Frequente = vendeu em pelo menos 10 dos 12 meses antes da origem.", className="nota")],
+            className="cartao", id="bloco-produtos"),
+        html.Div([html.H3("Como o modelo foi escolhido"), html.Ul([
+            html.Li(f"{h} {'mês' if h == 1 else 'meses'} à frente: {NOMES.get(m, m)}") for h, m in ESCOLHA.items()]),
+            html.P(f"Regras (validação 2014 e 2015): menor erro família × mês; elimina viés > 10%; precisa ganhar da melhor "
+                   f"regra simples; empate (< 0,5 ponto) fica a mais simples. Checagem: "
+                   f"{'APROVADO' if INFO['aprovado'] else 'REPROVADO'} — {pct(INFO['wape_familia_mes'][MODELO], False)} "
+                   f"contra {pct(INFO['wape_familia_mes'][INFO['rival']], False)} da melhor regra simples "
+                   f"({NOMES.get(INFO['rival'], INFO['rival'])}).", className="nota")], className="cartao"),
+    ]),
+])
+
+
+# ---------------------------------------------------------------- interações
+@app.callback(Output("produto", "options"), Output("produto", "value"), Input("familia", "value"))
+def opcoes_produto(familia):
+    itens = PREV.item_nbr.unique() if familia == TODOS else PREV[PREV.family == familia].item_nbr.unique()
+    vol = CHK.groupby("item_nbr").y.sum().reindex(itens).fillna(0).sort_values(ascending=False)
+    return [{"label": rotulo(i), "value": str(i)} for i in vol.index], None
+
+
+@app.callback(Output("produto", "value", allow_duplicate=True), Input("t-prod", "active_cell"),
+              State("t-prod", "derived_viewport_data"), prevent_initial_call=True)
+def clicar_produto(celula, linhas):
+    if not celula or not linhas:
+        return no_update
+    return str(linhas[celula["row"]]["item_nbr"])
+
+
+@app.callback(
+    [Output(k, "children") for k in ["k-prev", "k-var", "k-pico", "k-real", "k-erro", "k-wape", "k-n"]] +
+    [Output("g-linha", "figure"), Output("g-barras", "figure"), Output("g-h", "figure"), Output("t-chk", "data"),
+     Output("t-prod", "data"), Output("t-prod-titulo", "children"), Output("bloco-produtos", "style"), Output("nota", "children")],
+    Input("familia", "value"), Input("produto", "value"))
+def atualizar(familia, produto):
+    k = indicadores(familia, produto)
+    linhas, c = tabela_checagem(familia, produto)
+    nota = (f"Produtos lançados depois de ago/2016 não têm previsão na checagem: {pct(k['novos'], False)} do volume real "
+            "desta seleção no período. A variação prevista compara com o real de todos os produtos." if not produto else
+            "Produto escolhido. Meses sem registro (buracos) ficam de fora da comparação.")
+    return (fmt(k["previsao_12m"]), pct(k["variacao"]), k["pico"], [fmt(k["real_chk"]), html.Br(), "× " + fmt(k["prev_chk"])],
+            pct(k["erro_ano"]), pct(k["wape_mes"], False), fmt(k["n_produtos"]),
+            figura_linha(familia, produto), figura_barras(c), figura_erro_h(familia, produto), linhas,
+            tabela_produtos(familia) if not produto else [],
+            f"Produtos de {familia} (ordenados pelo volume real)" if familia != TODOS else "",
+            {"display": "none"} if (produto or familia == TODOS) else {}, nota)
 
 
 if __name__ == "__main__":
-    # porta 8050: no macOS a 5000 (padrão do Flask) é ocupada pelo AirPlay. Outra porta: PORT=9000 python3 app.py
+    # porta 8050: no macOS a 5000 é ocupada pelo AirPlay. Outra porta: PORT=9000 python3 app.py
     porta = int(os.environ.get("PORT", 8050))
     print(f"abra http://127.0.0.1:{porta}")
     app.run(host="127.0.0.1", port=porta, debug=False)
