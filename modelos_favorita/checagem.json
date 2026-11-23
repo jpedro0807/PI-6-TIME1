@@ -16,13 +16,14 @@
   },
   "fim_treino": "2016-08",
   "aprovado": true,
-  "rival": "baseline_mesmo_mes_ano_anterior",
+  "rival": "baseline_media_ano_anterior_e_12m",
   "wape_familia_mes": {
     "baseline_mesmo_mes_ano_anterior": 0.0648,
     "baseline_media_3m": 0.0905,
     "baseline_media_12m": 0.0679,
     "baseline_sazonal_familia": 0.0872,
-    "escolhido_por_h": 0.066
+    "baseline_media_ano_anterior_e_12m": 0.0612,
+    "escolhido_por_h": 0.0659
   },
   "metricas": {
     "todos": {
@@ -54,12 +55,19 @@
         "wape_produto_ano": 0.2249,
         "vies": 0.0313
       },
+      "baseline_media_ano_anterior_e_12m": {
+        "wape_familia_mes": 0.0612,
+        "wape_familia_ano": 0.0344,
+        "wape_produto_mes": 0.2814,
+        "wape_produto_ano": 0.205,
+        "vies": -0.0039
+      },
       "escolhido_por_h": {
-        "wape_familia_mes": 0.066,
-        "wape_familia_ano": 0.0511,
-        "wape_produto_mes": 0.2605,
-        "wape_produto_ano": 0.1889,
-        "vies": -0.043
+        "wape_familia_mes": 0.0659,
+        "wape_familia_ano": 0.0507,
+        "wape_produto_mes": 0.2606,
+        "wape_produto_ano": 0.1891,
+        "vies": -0.0426
       }
     },
     "frequentes": {
@@ -91,12 +99,19 @@
         "wape_produto_ano": 0.2062,
         "vies": 0.0462
       },
+      "baseline_media_ano_anterior_e_12m": {
+        "wape_familia_mes": 0.0653,
+        "wape_familia_ano": 0.0389,
+        "wape_produto_mes": 0.2606,
+        "wape_produto_ano": 0.186,
+        "vies": 0.0172
+      },
       "escolhido_por_h": {
-        "wape_familia_mes": 0.0628,
-        "wape_familia_ano": 0.0413,
-        "wape_produto_mes": 0.2405,
-        "wape_produto_ano": 0.1706,
-        "vies": -0.0285
+        "wape_familia_mes": 0.0627,
+        "wape_familia_ano": 0.0412,
+        "wape_produto_mes": 0.2406,
+        "wape_produto_ano": 0.1708,
+        "vies": -0.028
       }
     },
     "raros": {
@@ -128,11 +143,18 @@
         "wape_produto_ano": 0.517,
         "vies": -0.2005
       },
+      "baseline_media_ano_anterior_e_12m": {
+        "wape_familia_mes": 0.3505,
+        "wape_familia_ano": 0.3395,
+        "wape_produto_mes": 0.6058,
+        "wape_produto_ano": 0.5015,
+        "vies": -0.3322
+      },
       "escolhido_por_h": {
         "wape_familia_mes": 0.2937,
         "wape_familia_ano": 0.2795,
-        "wape_produto_mes": 0.5722,
-        "wape_produto_ano": 0.4744,
+        "wape_produto_mes": 0.5717,
+        "wape_produto_ano": 0.4739,
         "vies": -0.2691
       }
     },
@@ -165,12 +187,19 @@
         "wape_produto_ano": 0.341,
         "vies": 0.0177
       },
+      "baseline_media_ano_anterior_e_12m": {
+        "wape_familia_mes": 0.1175,
+        "wape_familia_ano": 0.0174,
+        "wape_produto_mes": 0.4459,
+        "wape_produto_ano": 0.2969,
+        "vies": 0.0174
+      },
       "escolhido_por_h": {
-        "wape_familia_mes": 0.119,
-        "wape_familia_ano": 0.0956,
+        "wape_familia_mes": 0.1193,
+        "wape_familia_ano": 0.0958,
         "wape_produto_mes": 0.4284,
-        "wape_produto_ano": 0.3252,
-        "vies": 0.0956
+        "wape_produto_ano": 0.3254,
+        "vies": 0.0958
       }
     }
   },
