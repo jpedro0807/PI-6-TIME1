@@ -1,7 +1,7 @@
 """Gráficos da escolha do modelo e da margem de erro (lê só os resultados de `python3 main.py`).
 
 Saída em modelos_favorita/graficos/:
-    escolha_por_h.png      validação: melhor regra simples x melhor modelo de ML em cada distância h, e o escolhido
+    escolha_por_h.png      validação: modelo de ML escolhido em cada distância h x melhor regra simples (referência)
     checagem_rivais.png    checagem: erro do escolhido x cada regra simples no ano que ninguém viu
     erro_por_produto.png   checagem: quanto do volume tem erro anual de até 10%, 20%, 50% (a margem de erro)
     erro_por_familia.png   checagem: erro do ano em cada família (onde confiar mais e onde menos)
@@ -29,7 +29,8 @@ NOMES = {"baseline_mesmo_mes_ano_anterior": "mesmo mês do ano anterior", "basel
          "baseline_media_ano_anterior_e_12m": "média (ano anterior + 12 meses)",
          "hist_gradient_boosting_poisson": "gradient boosting", "floresta_aleatoria": "floresta",
          "floresta_proporcao": "floresta em proporção", "ridge_log": "Ridge em log",
-         "media_boosting_floresta": "média boosting+floresta", "escolhido_por_h": "ESCOLHIDO (vencedor de cada h)"}
+         "media_boosting_floresta": "média boosting+floresta", "boosting_proporcao": "boosting em proporção",
+         "escolhido_por_h": "ESCOLHIDO (vencedor de cada h)"}
 
 
 def estilo(ax):
@@ -50,34 +51,31 @@ def salvar(fig, nome):
 
 
 def escolha_por_h(dec):
-    """Na validação, para cada h: a melhor regra simples, o melhor modelo de ML que passa na R2, e o vencedor."""
+    """Na validação, para cada h: a melhor regra simples (referência) e o modelo de ML escolhido pelas regras."""
     linhas = []
     for h, t in dec["metricas_validacao_por_h"].items():
         base = {m: v for m, v in t.items() if m.startswith("baseline_")}
-        ml = {m: v for m, v in t.items() if not m.startswith("baseline_") and abs(v["vies"]) <= LIMITE_VIES}
         b = min(base, key=lambda m: base[m]["wape_familia_mes"])
-        m = min(ml, key=lambda m: ml[m]["wape_familia_mes"]) if ml else None
+        m = dec["escolha_por_h"][h]
         linhas.append({"h": int(h), "regra": base[b]["wape_familia_mes"], "regra_nome": b,
-                       "ml": ml[m]["wape_familia_mes"] if m else np.nan, "ml_nome": m,
-                       "escolhido": dec["escolha_por_h"][h]})
+                       "ml": t[m]["wape_familia_mes"], "ml_nome": m, "vies_ml": t[m]["vies"],
+                       "r2_relaxada": abs(t[m]["vies"]) > LIMITE_VIES, "escolhido": m})
     t = pd.DataFrame(linhas).sort_values("h")
     fig, ax = plt.subplots(figsize=(11, 4.6))
     estilo(ax)
     x = t.h.to_numpy()
-    ax.plot(x, t.regra * 100, "-o", color=AZUL, lw=2, ms=8, label="melhor regra simples", zorder=3)
-    ax.plot(x, t.ml * 100, "-s", color=LARANJA, lw=2, ms=8, label="melhor modelo de ML (viés ≤ 10%)", zorder=3)
-    for _, r in t.iterrows():                       # anel no ponto que venceu + nome do vencedor embaixo
-        ganhou_ml = not r.escolhido.startswith("baseline_")
-        y = (r.ml if ganhou_ml else r.regra) * 100
-        ax.scatter(r.h, y, s=260, facecolors="none", edgecolors=TINTA, linewidths=1.6, zorder=4)
-        ax.annotate(NOMES[r.escolhido].replace(" do ano anterior", "\nano anterior").replace(" meses", "m"),
+    ax.plot(x, t.regra * 100, "-o", color=CINZA, lw=2, ms=7, label="melhor regra simples (referência)", zorder=3)
+    ax.plot(x, t.ml * 100, "-s", color=LARANJA, lw=2, ms=8, label="modelo de ML escolhido", zorder=3)
+    for _, r in t.iterrows():                       # anel no escolhido + nome embaixo (* = R2 relaxada)
+        ax.scatter(r.h, r.ml * 100, s=260, facecolors="none", edgecolors=TINTA, linewidths=1.6, zorder=4)
+        ax.annotate(NOMES[r.escolhido].replace(" em proporção", "\nproporção") + ("*" if r.r2_relaxada else ""),
                     (r.h, 0), xytext=(0, -30), textcoords="offset points", ha="center", va="top",
                     fontsize=8, color=TINTA2, annotation_clip=False)
     ax.set_xticks(x, [f"h={h}" for h in x])
     ax.set_ylim(0, max(t.regra.max(), t.ml.max()) * 100 * 1.15)
     ax.set_ylabel("erro de volume família × mês (WAPE, %)", color=TINTA2)
-    ax.set_title("Validação 2014 e 2015: em cada distância, quem erra menos? (círculo = escolhido pelas regras R1–R4)\n"
-                 "sem quadrado = todos os modelos de ML com viés > 10% (eliminados pela R2)",
+    ax.set_title("Validação 2014 e 2015: o modelo de ML escolhido em cada distância contra a melhor regra simples\n"
+                 "* = todos os modelos com viés > 10% naquele h (R2 relaxada)",
                  loc="left", fontsize=11, color=TINTA)
     ax.legend(frameon=False, loc="upper left", fontsize=10)
     fig.subplots_adjust(bottom=0.25)
@@ -97,7 +95,7 @@ def checagem_rivais(chk):
         ax.text(v + 0.1, i, f"{v:.1f}%".replace(".", ","), va="center", fontsize=10, color=TINTA)
     ax.invert_yaxis()
     ax.set_xlabel("erro de volume família × mês (WAPE, %) em set/2016–ago/2017", color=TINTA2)
-    ax.set_title(f"Checagem: {'APROVADO' if chk['aprovado'] else 'REPROVADO'} — o escolhido contra cada regra simples",
+    ax.set_title(f"Checagem: {'APROVADO' if chk['aprovado'] else 'REPROVADO'} — o ML escolhido contra cada regra simples",
                  loc="left", fontsize=11, color=TINTA)
     salvar(fig, "checagem_rivais.png")
 

@@ -31,7 +31,9 @@ TINTA, TINTA2, GRADE, FUNDO = "#0b0b0b", "#52514e", "#e6e5e0", "#fcfcfb"
 NOMES = {"baseline_mesmo_mes_ano_anterior": "mesmo mês do ano anterior", "baseline_media_3m": "média 3 meses",
          "baseline_media_12m": "média 12 meses", "baseline_sazonal_familia": "nível × época da família",
          "baseline_media_ano_anterior_e_12m": "média (ano anterior + 12m)", "floresta_aleatoria": "floresta aleatória",
-         "floresta_proporcao": "floresta em proporção", "hist_gradient_boosting_poisson": "gradient boosting"}
+         "floresta_proporcao": "floresta em proporção", "hist_gradient_boosting_poisson": "gradient boosting",
+         "boosting_proporcao": "boosting em proporção", "ridge_log": "Ridge em log",
+         "media_boosting_floresta": "média boosting+floresta"}
 
 
 # ---------------------------------------------------------------- dados (lidos uma vez)
@@ -281,15 +283,15 @@ app.layout = html.Div([
                                 "Barra mais baixa = erro menor. Por produto o erro é maior que por família, porque os erros "
                                 "dos produtos se compensam na soma."])], className="cartao"),
         ], className="duas"),
-        html.Div([html.H3("Teste mês a mês: os números e qual regra o modelo usou"), dash_table.DataTable(
+        html.Div([html.H3("Teste mês a mês: os números e qual modelo foi usado"), dash_table.DataTable(
             id="t-chk", columns=[{"name": n, "id": i} for i, n in [
                 ("mes", "mês"), ("real", "vendeu de verdade"), ("previsto", "modelo previu"),
-                ("erro", "erro (+ a mais, − a menos)"), ("h", "meses à frente (h)"), ("modelo", "regra / modelo usado")]],
+                ("erro", "erro (+ a mais, − a menos)"), ("h", "meses à frente (h)"), ("modelo", "modelo usado")]],
             style_cell={"fontFamily": "system-ui", "fontSize": 13, "padding": "4px 10px", "textAlign": "right"},
             style_header={"backgroundColor": "#eef1f6", "fontWeight": 600}, style_as_list_view=True),
-            como_ler("cada mês foi previsto a partir de ago/2016. Para cada distância (h) foi escolhida a regra que mais "
-                     "acertou nos testes de 2014 e 2015 — por exemplo, \"média 3 meses\" repete a média dos últimos 3 meses, "
-                     "\"mesmo mês do ano anterior\" repete o mesmo mês um ano antes.")], className="cartao"),
+            como_ler("cada mês foi previsto a partir de ago/2016. Para cada distância (h) foi escolhido o modelo de "
+                     "aprendizado de máquina que mais acertou nos testes de 2014 e 2015 — por exemplo, \"boosting em "
+                     "proporção\" aprende quanto o mês vai vender em relação à média do produto (dezembro = 1,9x o normal).")], className="cartao"),
         html.Div([html.H3(id="t-prod-titulo"), dash_table.DataTable(
             id="t-prod", columns=[{"name": n, "id": i} for i, n in [
                 ("produto", "produto"), ("tipo", "vende todo mês?"), ("real", "vendeu no teste"),
@@ -308,17 +310,19 @@ app.layout = html.Div([
                       "10 dos 12 meses antes do teste; \"raro\" = vende de vez em quando (mais difícil de prever)."])],
             className="cartao", id="bloco-produtos"),
         html.Div([html.H3("Como o modelo foi escolhido"),
-                  html.P("Não é um modelo só: para cada distância (meses à frente) foi escolhido quem mais acertou nos testes "
-                         "de 2014 e 2015, seguindo regras escritas no código antes de olhar o ano de teste:", className="nota"),
+                  html.P("Não é um modelo só: para cada distância (meses à frente) foi escolhido o modelo de aprendizado de "
+                         "máquina que mais acertou nos testes de 2014 e 2015, seguindo regras escritas no código antes de olhar "
+                         "o ano de teste:", className="nota"),
                   html.Ul([html.Li(f"{h} {'mês' if h == 1 else 'meses'} à frente: {NOMES.get(m, m)}")
                            for h, m in ESCOLHA.items()], style={"fontSize": "13px", "columns": 2}),
                   html.P(["Regras: (1) menor erro por família e mês; (2) elimina quem erra sempre para o mesmo lado (viés "
-                          "acima de 10%); (3) um modelo de aprendizado de máquina só entra se ganhar da melhor regra simples; "
-                          "(4) empate (diferença menor que 0,5 ponto) fica o mais simples. Resultado no ano de teste: ",
+                          "acima de 10%; se todos passarem disso, ficam todos); (3) as regras simples servem só de "
+                          "comparação; (4) empate (diferença menor que 0,5 ponto) fica o mais simples. "
+                          "Resultado no ano de teste: ",
                           html.B("APROVADO" if INFO["aprovado"] else "REPROVADO"),
                           f" — erro de {pct(INFO['wape_familia_mes'][MODELO], False)} contra "
                           f"{pct(INFO['wape_familia_mes'][INFO['rival']], False)} da melhor regra simples "
-                          f"({NOMES.get(INFO['rival'], INFO['rival'])}), empate técnico."], className="nota")],
+                          f"({NOMES.get(INFO['rival'], INFO['rival'])})."], className="nota")],
                  className="cartao"),
         html.Div(html.Details([html.Summary("Glossário (clique para abrir)"), html.Dl([
             html.Dt("Checagem / ano de teste"),
@@ -333,8 +337,12 @@ app.layout = html.Div([
             html.Dt("h (meses à frente)"), html.Dd("Distância entre o fim do treino e o mês previsto. Prever longe é mais difícil."),
             html.Dt("Regra simples"),
             html.Dd("Conta sem aprendizado de máquina: \"média dos últimos 3 meses\", \"mesmo mês do ano anterior\", \"média "
-                    "de 12 meses\". Nesta base elas acertaram mais que os modelos na maioria das distâncias."),
+                    "de 12 meses\". Servem de régua: mostram quanto o modelo ganha (ou perde) de uma conta simples."),
             html.Dt("Floresta aleatória"), html.Dd("Modelo de aprendizado de máquina (muitas árvores de decisão votando)."),
+            html.Dt("Boosting em proporção"),
+            html.Dd("Modelo de aprendizado de máquina (árvores em sequência, cada uma corrigindo a anterior) que prevê a "
+                    "proporção sobre a média do produto em vez do volume: assim um produto pequeno e um grande aprendem "
+                    "a época juntos."),
             html.Dt("Frequente × raro"), html.Dd("Frequente vendeu em pelo menos 10 dos 12 meses antes do teste."),
             html.Dt("Unidades"), html.Dd("Unidades vendidas somadas em todas as 54 lojas (produtos a granel, em kg)."),
             html.Dt("Produto lançado depois"),
