@@ -17,16 +17,22 @@ Três períodos, sempre em ordem no tempo (nada é embaralhado):
 
 Previsão direta: um modelo por distância h = 1..12 meses (o modelo de h=3 aprende "daqui a 3 meses").
 
-Regras de decisão (na validação; o período de checagem não é usado para escolher nada):
+Regras de decisão (na validação; o período de checagem não é usado para escolher nada).
+A previsão é SEMPRE de um modelo de ML treinado (MODELOS_ML); os baselines (regras simples, sem treino) ficam
+só como régua de comparação.
     R1. Critério principal: WAPE família x mês = erro de volume quando somamos os produtos de cada família
         em cada mês — é o nível em que o mercado planeja o estoque.
     R2. Eliminado quem tiver |viés| > 10% (erra sistematicamente para um lado: falta ou sobra de estoque).
-    R3. O modelo precisa ganhar do melhor baseline em R1; se nenhum ganhar, fica o baseline (é mais simples
-        e melhor).
-    R4. Empate técnico (diferença < 0,5 ponto de WAPE): fica o mais simples, na ordem de SIMPLICIDADE.
+        Se TODOS os modelos passarem do limite, a R2 é relaxada naquele h (ficam todos) e isso é registrado:
+        acontece em distâncias em que até o melhor baseline erra o total em mais de 10% (o 1º ano de validação,
+        set/2014-ago/2015, cresceu ~20% acima de qualquer previsão feita com o passado).
+    R3. Comparação com o melhor baseline: registrada (quanto o ML ganha ou perde da regra simples), não decide.
+    R4. Empate técnico (diferença < 0,5 ponto de WAPE): fica o mais simples, na ordem de MODELOS_ML.
     As regras são aplicadas SEPARADAMENTE para cada distância h (escolha por distância): na 1ª versão, uma
     escolha única para todos os h ficou com a "média de 3 meses", ótima para 1-3 meses à frente mas que errou
     dezembro da cerveja em -48% e foi REPROVADA na checagem. A escolha única continua registrada no json.
+    Até a 4ª rodada a R3 decidia (se nenhum modelo ganhasse do baseline, ficava o baseline) e a previsão saía
+    de regras simples em 11 dos 12 h; na 5ª rodada a entrega passou a ser só de modelos de ML.
 """
 import json
 import time
@@ -51,6 +57,11 @@ FAMILIA_CERVEJA = "LIQUOR,WINE,BEER"
 COLS_LOG = ["lag1", "lag2", "lag3", "m3", "m6", "m12", "mesmo_mes_1a", "mesmo_mes_2a",
             "nivel_dessazonalizado", "prev_sazonal", "media_ano_anterior_e_12m"]
 CATEGORICAS = ["familia"]
+# boosting em proporção: valores fixados à mão (ponto de partida); `python3 main.py --etapas otimizar` procura
+# melhores com Optuna (otimizacao.py) e grava hiperparametros.json, lido por carregar_hiperparametros()
+HIPER_PADRAO = {"learning_rate": 0.08, "max_iter": 250, "max_leaf_nodes": 31, "min_samples_leaf": 50,
+                "l2_regularization": 0.0, "max_features": 1.0}
+HIPERPARAMETROS = dict(HIPER_PADRAO)
 LIMITE_VIES = 0.10                 # R2
 EMPATE = 0.005                     # R4
 # baselines: regras simples, sem treino (o modelo tem de ganhar delas)
@@ -63,8 +74,10 @@ BASELINES = {"baseline_mesmo_mes_ano_anterior": "mesmo_mes_1a",   # "sazonal ing
              # e só é escolhida se ganhar pelas regras R1-R4
              "baseline_media_ano_anterior_e_12m": "media_ano_anterior_e_12m"}
 ESCOLHIDO = "escolhido_por_h"      # coluna com a previsão do vencedor de cada distância
-SIMPLICIDADE = list(BASELINES) + ["ridge_log", "hist_gradient_boosting_poisson", "floresta_aleatoria",
-                                   "floresta_proporcao", "media_boosting_floresta"]
+# modelos de ML treinados, do mais simples ao mais complexo (R4). Só eles podem ser escolhidos.
+MODELOS_ML = ["ridge_log", "hist_gradient_boosting_poisson", "floresta_aleatoria", "floresta_proporcao",
+              "boosting_proporcao", "media_boosting_floresta"]
+SIMPLICIDADE = list(BASELINES) + MODELOS_ML
 
 
 # ---------------------------------------------------------------- candidatos
@@ -121,8 +134,8 @@ class Media(RegressorMixin, BaseEstimator):
         return np.mean([np.clip(m.predict(X), 0, None) for m in self.ajustados_], axis=0)
 
 
-class FlorestaProporcao(RegressorMixin, BaseEstimator):
-    """Floresta que aprende a PROPORÇÃO sobre a escala do produto, não o volume.
+class Proporcao(RegressorMixin, BaseEstimator):
+    """Modelo (floresta ou boosting) que aprende a PROPORÇÃO sobre a escala do produto, não o volume.
 
     escala = média dos últimos 12 meses (sem ela, a de 3 meses). Alvo = y / escala (ex.: dezembro = 1,9x o
     normal), com peso = escala para os produtos grandes continuarem pesando como no estoque. Assim um produto
@@ -130,13 +143,16 @@ class FlorestaProporcao(RegressorMixin, BaseEstimator):
     Entram também as características relativas (lag1, m3, mesmo mês do ano anterior ... divididos pela escala).
     Na 4ª rodada (validação 2014 e 2015) não foi escolhida em nenhuma distância: erro família x mês de 14,2% contra
     13,8% da floresta em volume. (Um teste rápido anterior parecia mostrar 8,1% em h=8, mas tinha um erro: usava o
-    real para converter por dia -> total do mês e zerava a previsão dos produtos que não venderam.)"""
+    real para converter por dia -> total do mês e zerava a previsão dos produtos que não venderam.)
+    5ª rodada (só ML): entra também a versão com gradient boosting (tipo="boosting"), mesma ideia e mesmo peso."""
 
     RELATIVAS = ["lag1", "lag2", "lag3", "m3", "m6", "mesmo_mes_1a", "mesmo_mes_2a", "prev_sazonal",
                  "media_ano_anterior_e_12m"]
 
-    def __init__(self, n_arvores=100):
+    def __init__(self, tipo="floresta", n_arvores=100, params=None):
+        self.tipo = tipo
         self.n_arvores = n_arvores
+        self.params = params               # boosting: hiperparâmetros (None = HIPER_PADRAO)
 
     @staticmethod
     def _escala(X):
@@ -152,10 +168,15 @@ class FlorestaProporcao(RegressorMixin, BaseEstimator):
     def fit(self, X, y):
         e = self._escala(X)
         ok = e > 0                         # sem escala não há proporção: a linha fica de fora do treino
-        self.pipe_ = Pipeline([
-            ("imp", SimpleImputer(strategy="median", keep_empty_features=True)),
-            ("modelo", RandomForestRegressor(n_estimators=self.n_arvores, min_samples_leaf=50, max_features=0.5,
-                                             n_jobs=-1, random_state=SEMENTE))])
+        if self.tipo == "boosting":
+            # o boosting lida com NaN sozinho; perda quadrática porque o alvo é uma proporção (~1), não contagem
+            modelo = HistGradientBoostingRegressor(**{**HIPER_PADRAO, **(self.params or {})},
+                                                   categorical_features=CATEGORICAS, random_state=SEMENTE)
+        else:
+            modelo = RandomForestRegressor(n_estimators=self.n_arvores, min_samples_leaf=50, max_features=0.5,
+                                           n_jobs=-1, random_state=SEMENTE)
+        self.pipe_ = Pipeline([("imp", "passthrough" if self.tipo == "boosting" else
+                                SimpleImputer(strategy="median", keep_empty_features=True)), ("modelo", modelo)])
         # proporção limitada a 0..10: evita que um mês atípico de um produto minúsculo vire 1.000x
         self.pipe_.fit(self._com_relativas(X)[ok], np.clip(y[ok] / e[ok], 0, 10), modelo__sample_weight=e[ok])
         return self
@@ -178,9 +199,22 @@ def candidatos(features, n_arvores=100):
                                          n_jobs=-1, random_state=SEMENTE))])
     return {"hist_gradient_boosting_poisson": boosting,
             "floresta_aleatoria": floresta,
-            "floresta_proporcao": FlorestaProporcao(n_arvores),
+            "floresta_proporcao": Proporcao("floresta", n_arvores),
+            "boosting_proporcao": Proporcao("boosting", params=dict(HIPERPARAMETROS)),
             "ridge_log": RidgeLog(features),
             "media_boosting_floresta": Media([boosting, floresta])}
+
+
+def carregar_hiperparametros(saida):
+    """Usa os hiperparâmetros da última otimização (hiperparametros.json), se houver; senão os fixados à mão."""
+    arq = saida / "hiperparametros.json"
+    HIPERPARAMETROS.clear()
+    HIPERPARAMETROS.update(HIPER_PADRAO)
+    if arq.exists():
+        HIPERPARAMETROS.update(json.loads(arq.read_text(encoding="utf-8"))["melhor"]["params"])
+        print(f"hiperparâmetros do boosting em proporção (Optuna, {arq}): {HIPERPARAMETROS}")
+    else:
+        print("hiperparâmetros do boosting em proporção: valores fixados à mão (rode --etapas otimizar)")
 
 
 # ---------------------------------------------------------------- métricas
@@ -256,21 +290,27 @@ def treinar_e_prever(d, fim_treino, nomes, horizontes, n_arvores, escolha=None):
 
 
 def aplicar_regras(tab, nomes):
-    """Regras R1..R4 sobre uma tabela de métricas (linhas = baselines + modelos). Devolve (escolhido, passos)."""
+    """Regras R1..R4 sobre uma tabela de métricas (linhas = baselines + modelos). Só modelos de ML podem ser
+    escolhidos; o baseline entra como comparação (R3). Devolve (escolhido, passos)."""
     passos = []
+    nomes = [n for n in MODELOS_ML if n in nomes]
     melhor_base = tab.loc[list(BASELINES), "wape_familia_mes"].idxmin()
-    passos.append(f"R1: melhor baseline {melhor_base} ({tab.loc[melhor_base, 'wape_familia_mes']:.3f})")
+    passos.append(f"R1: melhor baseline (referência) {melhor_base} ({tab.loc[melhor_base, 'wape_familia_mes']:.3f}, "
+                  f"viés {tab.loc[melhor_base, 'vies']:+.1%})")
     ok = [n for n in nomes if abs(tab.loc[n, "vies"]) <= LIMITE_VIES]
-    for n in [n for n in nomes if n not in ok]:
-        passos.append(f"R2: {n} eliminado (viés {tab.loc[n, 'vies']:+.1%})")
-    ganham = [n for n in ok if tab.loc[n, "wape_familia_mes"] < tab.loc[melhor_base, "wape_familia_mes"]]
-    if not ganham:
-        passos.append(f"R3: nenhum modelo ganhou do baseline -> {melhor_base}")
-        return melhor_base, passos
-    menor = min(tab.loc[n, "wape_familia_mes"] for n in ganham)
-    empatados = [n for n in ganham if tab.loc[n, "wape_familia_mes"] - menor < EMPATE]
-    escolhido = min(empatados, key=SIMPLICIDADE.index)
-    passos.append(f"R3: ganham do baseline {ganham}; R4: empatados {empatados} -> o mais simples: {escolhido}")
+    if ok:
+        for n in [n for n in nomes if n not in ok]:
+            passos.append(f"R2: {n} eliminado (viés {tab.loc[n, 'vies']:+.1%})")
+    else:
+        ok = list(nomes)
+        passos.append("R2 relaxada: todos os modelos com |viés| > 10% (" +
+                      ", ".join(f"{n} {tab.loc[n, 'vies']:+.1%}" for n in nomes) + ")")
+    menor = min(tab.loc[n, "wape_familia_mes"] for n in ok)
+    empatados = [n for n in ok if tab.loc[n, "wape_familia_mes"] - menor < EMPATE]
+    escolhido = min(empatados, key=MODELOS_ML.index)
+    dif = tab.loc[escolhido, "wape_familia_mes"] - tab.loc[melhor_base, "wape_familia_mes"]
+    passos.append(f"R4: melhores {empatados} -> o mais simples: {escolhido} ({tab.loc[escolhido, 'wape_familia_mes']:.3f})")
+    passos.append(f"R3: {escolhido} {'ganha do' if dif < 0 else 'perde para o'} baseline por {abs(dif) * 100:.1f} ponto(s)")
     return escolhido, passos
 
 
