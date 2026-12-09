@@ -283,15 +283,6 @@ app.layout = html.Div([
                                 "Barra mais baixa = erro menor. Por produto o erro é maior que por família, porque os erros "
                                 "dos produtos se compensam na soma."])], className="cartao"),
         ], className="duas"),
-        html.Div([html.H3("Teste mês a mês: os números e qual modelo foi usado"), dash_table.DataTable(
-            id="t-chk", columns=[{"name": n, "id": i} for i, n in [
-                ("mes", "mês"), ("real", "vendeu de verdade"), ("previsto", "modelo previu"),
-                ("erro", "erro (+ a mais, − a menos)"), ("h", "meses à frente (h)"), ("modelo", "modelo usado")]],
-            style_cell={"fontFamily": "system-ui", "fontSize": 13, "padding": "4px 10px", "textAlign": "right"},
-            style_header={"backgroundColor": "#eef1f6", "fontWeight": 600}, style_as_list_view=True),
-            como_ler("cada mês foi previsto a partir de ago/2016. Para cada distância (h) foi escolhido o modelo de "
-                     "aprendizado de máquina que mais acertou nos testes de 2014 e 2015 — por exemplo, \"boosting em "
-                     "proporção\" aprende quanto o mês vai vender em relação à média do produto (dezembro = 1,9x o normal).")], className="cartao"),
         html.Div([html.H3(id="t-prod-titulo"), dash_table.DataTable(
             id="t-prod", columns=[{"name": n, "id": i} for i, n in [
                 ("produto", "produto"), ("tipo", "vende todo mês?"), ("real", "vendeu no teste"),
@@ -370,13 +361,13 @@ def clicar_produto(celula, linhas):
 
 @app.callback(
     [Output(k, "children") for k in ["k-prev", "k-var", "k-pico", "k-real", "k-erro", "k-wape", "k-n"]] +
-    [Output("g-linha", "figure"), Output("g-barras", "figure"), Output("g-h", "figure"), Output("t-chk", "data"),
+    [Output("g-linha", "figure"), Output("g-barras", "figure"), Output("g-h", "figure"),
      Output("t-prod", "data"), Output("t-prod-titulo", "children"), Output("bloco-produtos", "style"), Output("nota", "children"),
      Output("resumo", "children")],
     Input("familia", "value"), Input("produto", "value"))
 def atualizar(familia, produto):
     k = indicadores(familia, produto)
-    linhas, c = tabela_checagem(familia, produto)
+    _, c = tabela_checagem(familia, produto)
     nota = (f"Observação: {pct(k['novos'], False)} do que esta seleção vendeu no ano de teste veio de produtos lançados "
             "depois de ago/2016, que o modelo não conhecia; eles ficam fora da comparação do teste." if not produto else
             "Meses sem registro na base (falhas de coleta) ficam fora da comparação.")
@@ -389,7 +380,7 @@ def atualizar(familia, produto):
     return (fmt(k["previsao_12m"]), pct(k["variacao"]), k["pico"], [fmt(k["real_chk"]), html.Br(), "× " + fmt(k["prev_chk"])],
             [pct(k["erro_ano"]), avaliacao(k["erro_ano"])], [pct(k["wape_mes"], False), avaliacao(k["wape_mes"])],
             fmt(k["n_produtos"]),
-            figura_linha(familia, produto), figura_barras(c), figura_erro_h(familia, produto), linhas,
+            figura_linha(familia, produto), figura_barras(c), figura_erro_h(familia, produto),
             tabela_produtos(familia) if not produto else [],
             f"Produtos de {familia}, do que mais vende para o que menos vende" if familia != TODOS else "",
             {"display": "none"} if (produto or familia == TODOS) else {}, nota, resumo)
