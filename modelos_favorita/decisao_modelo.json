@@ -103,6 +103,7 @@
       "hist_gradient_boosting_poisson",
       "floresta_aleatoria",
       "floresta_proporcao",
+      "boosting_proporcao",
       "media_boosting_floresta"
     ]
   },
@@ -162,6 +163,13 @@
       "wape_produto_mes": 0.2618,
       "wape_produto_ano": 0.1334,
       "vies": -0.0332
+    },
+    "boosting_proporcao": {
+      "wape_familia_mes": 0.1509,
+      "wape_familia_ano": 0.0363,
+      "wape_produto_mes": 0.2681,
+      "wape_produto_ano": 0.1195,
+      "vies": -0.0068
     },
     "ridge_log": {
       "wape_familia_mes": 0.7437,
@@ -234,6 +242,13 @@
       "wape_produto_mes": 0.2939,
       "wape_produto_ano": 0.1153,
       "vies": 0.0202
+    },
+    "boosting_proporcao": {
+      "wape_familia_mes": 0.1031,
+      "wape_familia_ano": 0.0452,
+      "wape_produto_mes": 0.2919,
+      "wape_produto_ano": 0.1194,
+      "vies": 0.0452
     },
     "ridge_log": {
       "wape_familia_mes": 0.4629,
@@ -308,6 +323,13 @@
         "wape_produto_ano": 0.1806,
         "vies": -0.1086
       },
+      "boosting_proporcao": {
+        "wape_familia_mes": 0.0949,
+        "wape_familia_ano": 0.0888,
+        "wape_produto_mes": 0.1844,
+        "wape_produto_ano": 0.1601,
+        "vies": -0.0826
+      },
       "ridge_log": {
         "wape_familia_mes": 0.4919,
         "wape_familia_ano": 0.2873,
@@ -379,6 +401,13 @@
         "wape_produto_mes": 0.2502,
         "wape_produto_ano": 0.2091,
         "vies": -0.1282
+      },
+      "boosting_proporcao": {
+        "wape_familia_mes": 0.1626,
+        "wape_familia_ano": 0.1442,
+        "wape_produto_mes": 0.2552,
+        "wape_produto_ano": 0.2179,
+        "vies": -0.1353
       },
       "ridge_log": {
         "wape_familia_mes": 1.0851,
@@ -452,6 +481,13 @@
         "wape_produto_ano": 0.1827,
         "vies": -0.0881
       },
+      "boosting_proporcao": {
+        "wape_familia_mes": 0.1494,
+        "wape_familia_ano": 0.1097,
+        "wape_produto_mes": 0.242,
+        "wape_produto_ano": 0.185,
+        "vies": -0.078
+      },
       "ridge_log": {
         "wape_familia_mes": 1.3692,
         "wape_familia_ano": 1.1443,
@@ -523,6 +559,13 @@
         "wape_produto_mes": 0.3355,
         "wape_produto_ano": 0.2457,
         "vies": -0.1099
+      },
+      "boosting_proporcao": {
+        "wape_familia_mes": 0.2006,
+        "wape_familia_ano": 0.1166,
+        "wape_produto_mes": 0.3303,
+        "wape_produto_ano": 0.2427,
+        "vies": -0.0826
       },
       "ridge_log": {
         "wape_familia_mes": 1.5376,
@@ -596,6 +639,13 @@
         "wape_produto_ano": 0.1515,
         "vies": 0.0205
       },
+      "boosting_proporcao": {
+        "wape_familia_mes": 0.1912,
+        "wape_familia_ano": 0.11,
+        "wape_produto_mes": 0.2974,
+        "wape_produto_ano": 0.2026,
+        "vies": 0.0755
+      },
       "ridge_log": {
         "wape_familia_mes": 0.4399,
         "wape_familia_ano": 0.4101,
@@ -667,6 +717,13 @@
         "wape_produto_mes": 0.2228,
         "wape_produto_ano": 0.1596,
         "vies": 0.0154
+      },
+      "boosting_proporcao": {
+        "wape_familia_mes": 0.1139,
+        "wape_familia_ano": 0.0668,
+        "wape_produto_mes": 0.233,
+        "wape_produto_ano": 0.1672,
+        "vies": 0.0411
       },
       "ridge_log": {
         "wape_familia_mes": 0.2462,
@@ -740,6 +797,13 @@
         "wape_produto_ano": 0.1685,
         "vies": 0.074
       },
+      "boosting_proporcao": {
+        "wape_familia_mes": 0.1592,
+        "wape_familia_ano": 0.1309,
+        "wape_produto_mes": 0.2713,
+        "wape_produto_ano": 0.2111,
+        "vies": 0.1305
+      },
       "ridge_log": {
         "wape_familia_mes": 0.4301,
         "wape_familia_ano": 0.4265,
@@ -811,6 +875,13 @@
         "wape_produto_mes": 0.2453,
         "wape_produto_ano": 0.1877,
         "vies": -0.0143
+      },
+      "boosting_proporcao": {
+        "wape_familia_mes": 0.1119,
+        "wape_familia_ano": 0.0608,
+        "wape_produto_mes": 0.2501,
+        "wape_produto_ano": 0.1888,
+        "vies": -0.0122
       },
       "ridge_log": {
         "wape_familia_mes": 0.4964,
@@ -884,6 +955,13 @@
         "wape_produto_ano": 0.1594,
         "vies": 0.0033
       },
+      "boosting_proporcao": {
+        "wape_familia_mes": 0.1311,
+        "wape_familia_ano": 0.0695,
+        "wape_produto_mes": 0.2587,
+        "wape_produto_ano": 0.1973,
+        "vies": 0.0553
+      },
       "ridge_log": {
         "wape_familia_mes": 0.4833,
         "wape_familia_ano": 0.48,
@@ -955,6 +1033,13 @@
         "wape_produto_mes": 0.3013,
         "wape_produto_ano": 0.2032,
         "vies": -0.008
+      },
+      "boosting_proporcao": {
+        "wape_familia_mes": 0.1688,
+        "wape_familia_ano": 0.0641,
+        "wape_produto_mes": 0.2949,
+        "wape_produto_ano": 0.1893,
+        "vies": 0.0125
       },
       "ridge_log": {
         "wape_familia_mes": 0.7062,
@@ -1028,6 +1113,13 @@
         "wape_produto_ano": 0.2012,
         "vies": 0.0073
       },
+      "boosting_proporcao": {
+        "wape_familia_mes": 0.1153,
+        "wape_familia_ano": 0.1041,
+        "wape_produto_mes": 0.2595,
+        "wape_produto_ano": 0.1976,
+        "vies": 0.1
+      },
       "ridge_log": {
         "wape_familia_mes": 0.6935,
         "wape_familia_ano": 0.2971,
@@ -1100,6 +1192,13 @@
         "wape_produto_ano": 0.2019,
         "vies": -0.0084
       },
+      "boosting_proporcao": {
+        "wape_familia_mes": 0.1991,
+        "wape_familia_ano": 0.1413,
+        "wape_produto_mes": 0.3288,
+        "wape_produto_ano": 0.2396,
+        "vies": -0.0457
+      },
       "ridge_log": {
         "wape_familia_mes": 0.5879,
         "wape_familia_ano": 0.1906,
@@ -1117,40 +1216,41 @@
     }
   },
   "escolha_unica_1a_versao": {
-    "escolhido": "baseline_media_3m",
+    "escolhido": "floresta_aleatoria",
     "passos": [
-      "R1: melhor baseline baseline_media_3m (0.123)",
+      "R1: melhor baseline (referência) baseline_media_3m (0.123, viés -7.2%)",
       "R2: ridge_log eliminado (viés +18.2%)",
-      "R3: nenhum modelo ganhou do baseline -> baseline_media_3m"
+      "R4: melhores ['floresta_aleatoria', 'floresta_proporcao'] -> o mais simples: floresta_aleatoria (0.138)",
+      "R3: floresta_aleatoria perde para o baseline por 1.5 ponto(s)"
     ]
   },
   "passos": [
-    "h= 1: R1: melhor baseline baseline_media_3m (0.125) | R2: hist_gradient_boosting_poisson eliminado (viés -16.4%) | R2: floresta_aleatoria eliminado (viés -11.3%) | R2: floresta_proporcao eliminado (viés -10.9%) | R2: ridge_log eliminado (viés +12.6%) | R2: media_boosting_floresta eliminado (viés -13.9%) | R3: nenhum modelo ganhou do baseline -> baseline_media_3m",
-    "h= 2: R1: melhor baseline baseline_media_3m (0.105) | R2: hist_gradient_boosting_poisson eliminado (viés -15.3%) | R2: floresta_aleatoria eliminado (viés -10.9%) | R2: floresta_proporcao eliminado (viés -12.8%) | R2: ridge_log eliminado (viés +84.9%) | R2: media_boosting_floresta eliminado (viés -13.1%) | R3: nenhum modelo ganhou do baseline -> baseline_media_3m",
-    "h= 3: R1: melhor baseline baseline_media_3m (0.120) | R2: hist_gradient_boosting_poisson eliminado (viés -15.1%) | R2: ridge_log eliminado (viés +103.9%) | R2: media_boosting_floresta eliminado (viés -11.1%) | R3: nenhum modelo ganhou do baseline -> baseline_media_3m",
-    "h= 4: R1: melhor baseline baseline_mesmo_mes_ano_anterior (0.119) | R2: hist_gradient_boosting_poisson eliminado (viés -31.0%) | R2: floresta_aleatoria eliminado (viés -13.2%) | R2: floresta_proporcao eliminado (viés -11.0%) | R2: ridge_log eliminado (viés +82.5%) | R2: media_boosting_floresta eliminado (viés -22.1%) | R3: nenhum modelo ganhou do baseline -> baseline_mesmo_mes_ano_anterior",
-    "h= 5: R1: melhor baseline baseline_media_3m (0.056) | R3: nenhum modelo ganhou do baseline -> baseline_media_3m",
-    "h= 6: R1: melhor baseline baseline_media_3m (0.059) | R2: ridge_log eliminado (viés -10.2%) | R3: nenhum modelo ganhou do baseline -> baseline_media_3m",
-    "h= 7: R1: melhor baseline baseline_media_3m (0.084) | R2: ridge_log eliminado (viés +15.0%) | R3: nenhum modelo ganhou do baseline -> baseline_media_3m",
-    "h= 8: R1: melhor baseline baseline_media_3m (0.094) | R2: ridge_log eliminado (viés -48.2%) | R3: ganham do baseline ['floresta_aleatoria']; R4: empatados ['floresta_aleatoria'] -> o mais simples: floresta_aleatoria",
-    "h= 9: R1: melhor baseline baseline_media_3m (0.067) | R2: ridge_log eliminado (viés -44.1%) | R3: nenhum modelo ganhou do baseline -> baseline_media_3m",
-    "h=10: R1: melhor baseline baseline_media_12m (0.145) | R3: nenhum modelo ganhou do baseline -> baseline_media_12m",
-    "h=11: R1: melhor baseline baseline_mesmo_mes_ano_anterior (0.057) | R3: nenhum modelo ganhou do baseline -> baseline_mesmo_mes_ano_anterior",
-    "h=12: R1: melhor baseline baseline_media_12m (0.175) | R2: ridge_log eliminado (viés -13.1%) | R3: nenhum modelo ganhou do baseline -> baseline_media_12m"
+    "h= 1: R1: melhor baseline (referência) baseline_media_3m (0.125, viés -12.1%) | R2: ridge_log eliminado (viés +12.6%) | R2: hist_gradient_boosting_poisson eliminado (viés -16.4%) | R2: floresta_aleatoria eliminado (viés -11.3%) | R2: floresta_proporcao eliminado (viés -10.9%) | R2: media_boosting_floresta eliminado (viés -13.9%) | R4: melhores ['boosting_proporcao'] -> o mais simples: boosting_proporcao (0.095) | R3: boosting_proporcao ganha do baseline por 3.0 ponto(s)",
+    "h= 2: R1: melhor baseline (referência) baseline_media_3m (0.105, viés -9.5%) | R2 relaxada: todos os modelos com |viés| > 10% (ridge_log +84.9%, hist_gradient_boosting_poisson -15.3%, floresta_aleatoria -10.9%, floresta_proporcao -12.8%, boosting_proporcao -13.5%, media_boosting_floresta -13.1%) | R4: melhores ['floresta_aleatoria'] -> o mais simples: floresta_aleatoria (0.149) | R3: floresta_aleatoria perde para o baseline por 4.5 ponto(s)",
+    "h= 3: R1: melhor baseline (referência) baseline_media_3m (0.120, viés -9.7%) | R2: ridge_log eliminado (viés +103.9%) | R2: hist_gradient_boosting_poisson eliminado (viés -15.1%) | R2: media_boosting_floresta eliminado (viés -11.1%) | R4: melhores ['floresta_aleatoria'] -> o mais simples: floresta_aleatoria (0.144) | R3: floresta_aleatoria perde para o baseline por 2.4 ponto(s)",
+    "h= 4: R1: melhor baseline (referência) baseline_mesmo_mes_ano_anterior (0.119, viés -10.4%) | R2: ridge_log eliminado (viés +82.5%) | R2: hist_gradient_boosting_poisson eliminado (viés -31.0%) | R2: floresta_aleatoria eliminado (viés -13.2%) | R2: floresta_proporcao eliminado (viés -11.0%) | R2: media_boosting_floresta eliminado (viés -22.1%) | R4: melhores ['boosting_proporcao'] -> o mais simples: boosting_proporcao (0.201) | R3: boosting_proporcao perde para o baseline por 8.2 ponto(s)",
+    "h= 5: R1: melhor baseline (referência) baseline_media_3m (0.056, viés +0.7%) | R4: melhores ['floresta_aleatoria', 'media_boosting_floresta'] -> o mais simples: floresta_aleatoria (0.115) | R3: floresta_aleatoria perde para o baseline por 5.9 ponto(s)",
+    "h= 6: R1: melhor baseline (referência) baseline_media_3m (0.059, viés +1.7%) | R2: ridge_log eliminado (viés -10.2%) | R4: melhores ['floresta_aleatoria', 'media_boosting_floresta'] -> o mais simples: floresta_aleatoria (0.074) | R3: floresta_aleatoria perde para o baseline por 1.6 ponto(s)",
+    "h= 7: R1: melhor baseline (referência) baseline_media_3m (0.084, viés +2.3%) | R2: ridge_log eliminado (viés +15.0%) | R2: boosting_proporcao eliminado (viés +13.1%) | R4: melhores ['floresta_aleatoria', 'media_boosting_floresta'] -> o mais simples: floresta_aleatoria (0.099) | R3: floresta_aleatoria perde para o baseline por 1.5 ponto(s)",
+    "h= 8: R1: melhor baseline (referência) baseline_media_3m (0.094, viés -5.3%) | R2: ridge_log eliminado (viés -48.2%) | R4: melhores ['floresta_aleatoria'] -> o mais simples: floresta_aleatoria (0.091) | R3: floresta_aleatoria ganha do baseline por 0.3 ponto(s)",
+    "h= 9: R1: melhor baseline (referência) baseline_media_3m (0.067, viés -4.9%) | R2: ridge_log eliminado (viés -44.1%) | R4: melhores ['floresta_proporcao'] -> o mais simples: floresta_proporcao (0.069) | R3: floresta_proporcao perde para o baseline por 0.2 ponto(s)",
+    "h=10: R1: melhor baseline (referência) baseline_media_12m (0.145, viés -8.8%) | R4: melhores ['boosting_proporcao'] -> o mais simples: boosting_proporcao (0.169) | R3: boosting_proporcao perde para o baseline por 2.4 ponto(s)",
+    "h=11: R1: melhor baseline (referência) baseline_mesmo_mes_ano_anterior (0.057, viés -0.3%) | R2: boosting_proporcao eliminado (viés +10.0%) | R4: melhores ['floresta_proporcao'] -> o mais simples: floresta_proporcao (0.128) | R3: floresta_proporcao perde para o baseline por 7.1 ponto(s)",
+    "h=12: R1: melhor baseline (referência) baseline_media_12m (0.175, viés -8.0%) | R2: ridge_log eliminado (viés -13.1%) | R4: melhores ['hist_gradient_boosting_poisson'] -> o mais simples: hist_gradient_boosting_poisson (0.194) | R3: hist_gradient_boosting_poisson perde para o baseline por 1.9 ponto(s)"
   ],
   "escolhido": "escolhido_por_h",
   "escolha_por_h": {
-    "1": "baseline_media_3m",
-    "2": "baseline_media_3m",
-    "3": "baseline_media_3m",
-    "4": "baseline_mesmo_mes_ano_anterior",
-    "5": "baseline_media_3m",
-    "6": "baseline_media_3m",
-    "7": "baseline_media_3m",
+    "1": "boosting_proporcao",
+    "2": "floresta_aleatoria",
+    "3": "floresta_aleatoria",
+    "4": "boosting_proporcao",
+    "5": "floresta_aleatoria",
+    "6": "floresta_aleatoria",
+    "7": "floresta_aleatoria",
     "8": "floresta_aleatoria",
-    "9": "baseline_media_3m",
-    "10": "baseline_media_12m",
-    "11": "baseline_mesmo_mes_ano_anterior",
-    "12": "baseline_media_12m"
+    "9": "floresta_proporcao",
+    "10": "boosting_proporcao",
+    "11": "floresta_proporcao",
+    "12": "hist_gradient_boosting_poisson"
   }
 }

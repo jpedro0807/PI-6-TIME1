@@ -4,17 +4,21 @@
       "h": 1,
       "regra": 0.1249,
       "regra_nome": "baseline_media_3m",
-      "ml": NaN,
-      "ml_nome": null,
-      "escolhido": "baseline_media_3m"
+      "ml": 0.0949,
+      "ml_nome": "boosting_proporcao",
+      "vies_ml": -0.0826,
+      "r2_relaxada": false,
+      "escolhido": "boosting_proporcao"
     },
     {
       "h": 2,
       "regra": 0.1048,
       "regra_nome": "baseline_media_3m",
-      "ml": NaN,
-      "ml_nome": null,
-      "escolhido": "baseline_media_3m"
+      "ml": 0.1494,
+      "ml_nome": "floresta_aleatoria",
+      "vies_ml": -0.109,
+      "r2_relaxada": true,
+      "escolhido": "floresta_aleatoria"
     },
     {
       "h": 3,
@@ -22,23 +26,29 @@
       "regra_nome": "baseline_media_3m",
       "ml": 0.1442,
       "ml_nome": "floresta_aleatoria",
-      "escolhido": "baseline_media_3m"
+      "vies_ml": -0.0712,
+      "r2_relaxada": false,
+      "escolhido": "floresta_aleatoria"
     },
     {
       "h": 4,
       "regra": 0.1187,
       "regra_nome": "baseline_mesmo_mes_ano_anterior",
-      "ml": NaN,
-      "ml_nome": null,
-      "escolhido": "baseline_mesmo_mes_ano_anterior"
+      "ml": 0.2006,
+      "ml_nome": "boosting_proporcao",
+      "vies_ml": -0.0826,
+      "r2_relaxada": false,
+      "escolhido": "boosting_proporcao"
     },
     {
       "h": 5,
       "regra": 0.0556,
       "regra_nome": "baseline_media_3m",
-      "ml": 0.11,
-      "ml_nome": "media_boosting_floresta",
-      "escolhido": "baseline_media_3m"
+      "ml": 0.1147,
+      "ml_nome": "floresta_aleatoria",
+      "vies_ml": 0.0252,
+      "r2_relaxada": false,
+      "escolhido": "floresta_aleatoria"
     },
     {
       "h": 6,
@@ -46,7 +56,9 @@
       "regra_nome": "baseline_media_3m",
       "ml": 0.0743,
       "ml_nome": "floresta_aleatoria",
-      "escolhido": "baseline_media_3m"
+      "vies_ml": 0.02,
+      "r2_relaxada": false,
+      "escolhido": "floresta_aleatoria"
     },
     {
       "h": 7,
@@ -54,7 +66,9 @@
       "regra_nome": "baseline_media_3m",
       "ml": 0.0988,
       "ml_nome": "floresta_aleatoria",
-      "escolhido": "baseline_media_3m"
+      "vies_ml": 0.0674,
+      "r2_relaxada": false,
+      "escolhido": "floresta_aleatoria"
     },
     {
       "h": 8,
@@ -62,6 +76,8 @@
       "regra_nome": "baseline_media_3m",
       "ml": 0.0907,
       "ml_nome": "floresta_aleatoria",
+      "vies_ml": -0.0174,
+      "r2_relaxada": false,
       "escolhido": "floresta_aleatoria"
     },
     {
@@ -70,15 +86,19 @@
       "regra_nome": "baseline_media_3m",
       "ml": 0.0688,
       "ml_nome": "floresta_proporcao",
-      "escolhido": "baseline_media_3m"
+      "vies_ml": 0.0033,
+      "r2_relaxada": false,
+      "escolhido": "floresta_proporcao"
     },
     {
       "h": 10,
       "regra": 0.145,
       "regra_nome": "baseline_media_12m",
-      "ml": 0.175,
-      "ml_nome": "floresta_proporcao",
-      "escolhido": "baseline_media_12m"
+      "ml": 0.1688,
+      "ml_nome": "boosting_proporcao",
+      "vies_ml": 0.0125,
+      "r2_relaxada": false,
+      "escolhido": "boosting_proporcao"
     },
     {
       "h": 11,
@@ -86,7 +106,9 @@
       "regra_nome": "baseline_mesmo_mes_ano_anterior",
       "ml": 0.1284,
       "ml_nome": "floresta_proporcao",
-      "escolhido": "baseline_mesmo_mes_ano_anterior"
+      "vies_ml": 0.0073,
+      "r2_relaxada": false,
+      "escolhido": "floresta_proporcao"
     },
     {
       "h": 12,
@@ -94,41 +116,43 @@
       "regra_nome": "baseline_media_12m",
       "ml": 0.1935,
       "ml_nome": "hist_gradient_boosting_poisson",
-      "escolhido": "baseline_media_12m"
+      "vies_ml": -0.0563,
+      "r2_relaxada": false,
+      "escolhido": "hist_gradient_boosting_poisson"
     }
   ],
   "erro_ano_familia_inteira": {
-    "GROCERY II": -0.2031,
-    "BEVERAGES": -0.1405,
-    "EGGS": -0.1056,
-    "CLEANING": -0.0936,
-    "HOME AND KITCHEN II": -0.0925,
-    "DELI": -0.0921,
-    "GROCERY I": -0.0873,
-    "DAIRY": -0.0838,
-    "PERSONAL CARE": -0.0687,
-    "HOME CARE": -0.0672,
-    "PRODUCE": -0.0658,
-    "MEATS": -0.0545,
-    "HOME AND KITCHEN I": -0.0401,
-    "POULTRY": -0.0398,
-    "BREAD/BAKERY": -0.0315,
-    "PREPARED FOODS": 0.0064,
-    "CELEBRATION": 0.0131,
-    "LIQUOR,WINE,BEER": 0.0361,
-    "SEAFOOD": 0.0383,
-    "FROZEN FOODS": 0.0388
+    "GROCERY II": -0.1956,
+    "EGGS": -0.1402,
+    "BEVERAGES": -0.1157,
+    "DELI": -0.1152,
+    "DAIRY": -0.113,
+    "CLEANING": -0.1074,
+    "PRODUCE": -0.0973,
+    "MEATS": -0.0953,
+    "GROCERY I": -0.0915,
+    "PERSONAL CARE": -0.0791,
+    "POULTRY": -0.0773,
+    "HOME CARE": -0.0711,
+    "BREAD/BAKERY": -0.0634,
+    "PREPARED FOODS": -0.0461,
+    "FROZEN FOODS": 0.0013,
+    "LIQUOR,WINE,BEER": 0.0056,
+    "SEAFOOD": 0.015,
+    "CELEBRATION": 0.0161,
+    "HOME AND KITCHEN I": 0.0212,
+    "HOME AND KITCHEN II": 0.0406
   },
   "volume_por_faixa_de_erro": {
-    "até 10%": 0.45032718732472665,
-    "10–20%": 0.25641755593948257,
-    "20–50%": 0.2154997055651187,
-    "mais de 50%": 0.07775555117067204
+    "até 10%": 0.38924842791199116,
+    "10–20%": 0.3134024253070099,
+    "20–50%": 0.23739729306324497,
+    "mais de 50%": 0.05995185371775392
   },
   "produtos_por_faixa_de_erro": {
-    "até 10%": 1494,
-    "10–20%": 916,
-    "20–50%": 899,
-    "mais de 50%": 377
+    "até 10%": 1410,
+    "10–20%": 1053,
+    "20–50%": 878,
+    "mais de 50%": 345
   }
 }

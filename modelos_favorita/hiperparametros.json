@@ -1,0 +1,484 @@
+{
+  "modelo": "boosting_proporcao",
+  "metodo": "Optuna TPE + MedianPruner",
+  "fim_treino": "2015-08",
+  "medido_em": [
+    "2015-09",
+    "2016-08"
+  ],
+  "horizontes": [
+    1,
+    4,
+    8,
+    12
+  ],
+  "criterio": "wape_familia_mes",
+  "tentativas": 40,
+  "cortadas": 0,
+  "padrao": {
+    "params": {
+      "learning_rate": 0.08,
+      "max_iter": 250,
+      "max_leaf_nodes": 31,
+      "min_samples_leaf": 50,
+      "l2_regularization": 0.0,
+      "max_features": 1.0
+    },
+    "wape_familia_mes": 0.1288,
+    "vies": 0.0788
+  },
+  "melhor": {
+    "params": {
+      "learning_rate": 0.02900886668856034,
+      "max_iter": 250,
+      "max_leaf_nodes": 18,
+      "min_samples_leaf": 67,
+      "l2_regularization": 0.594048135470204,
+      "max_features": 0.6443974367931464
+    },
+    "wape_familia_mes": 0.1015,
+    "vies": 0.044
+  },
+  "historico": [
+    {
+      "tentativa": 0,
+      "wape_familia_mes": 0.1288,
+      "estado": "complete",
+      "learning_rate": 0.08,
+      "max_iter": 250,
+      "max_leaf_nodes": 31,
+      "min_samples_leaf": 50,
+      "l2_regularization": 0.001,
+      "max_features": 1.0
+    },
+    {
+      "tentativa": 1,
+      "wape_familia_mes": 0.1348,
+      "estado": "complete",
+      "learning_rate": 0.047377279007281566,
+      "max_iter": 600,
+      "max_leaf_nodes": 50,
+      "min_samples_leaf": 79,
+      "l2_regularization": 0.004207988669606638,
+      "max_features": 0.5779972601681014
+    },
+    {
+      "tentativa": 2,
+      "wape_familia_mes": 0.1458,
+      "estado": "complete",
+      "learning_rate": 0.022861967752626437,
+      "max_iter": 550,
+      "max_leaf_nodes": 44,
+      "min_samples_leaf": 102,
+      "l2_regularization": 0.0012087541473056963,
+      "max_features": 0.9849549260809971
+    },
+    {
+      "tentativa": 3,
+      "wape_familia_mes": 0.1678,
+      "estado": "complete",
+      "learning_rate": 0.1359792484318226,
+      "max_iter": 200,
+      "max_leaf_nodes": 23,
+      "min_samples_leaf": 30,
+      "l2_regularization": 0.016480446427978974,
+      "max_features": 0.762378215816119
+    },
+    {
+      "tentativa": 4,
+      "wape_familia_mes": 0.152,
+      "estado": "complete",
+      "learning_rate": 0.05407232133324004,
+      "max_iter": 250,
+      "max_leaf_nodes": 44,
+      "min_samples_leaf": 27,
+      "l2_regularization": 0.01474275315991467,
+      "max_features": 0.6831809216468459
+    },
+    {
+      "tentativa": 5,
+      "wape_familia_mes": 0.1233,
+      "estado": "complete",
+      "learning_rate": 0.057161021316138726,
+      "max_iter": 500,
+      "max_leaf_nodes": 24,
+      "min_samples_leaf": 65,
+      "l2_regularization": 0.23423849847112918,
+      "max_features": 0.5232252063599989
+    },
+    {
+      "tentativa": 6,
+      "wape_familia_mes": 0.123,
+      "estado": "complete",
+      "learning_rate": 0.0810167556265935,
+      "max_iter": 150,
+      "max_leaf_nodes": 18,
+      "min_samples_leaf": 178,
+      "l2_regularization": 7.286653737491043,
+      "max_features": 0.9041986740582306
+    },
+    {
+      "tentativa": 7,
+      "wape_familia_mes": 0.1352,
+      "estado": "complete",
+      "learning_rate": 0.040331443383617174,
+      "max_iter": 150,
+      "max_leaf_nodes": 48,
+      "min_samples_leaf": 54,
+      "l2_regularization": 0.003077180271250686,
+      "max_features": 0.7475884550556351
+    },
+    {
+      "tentativa": 8,
+      "wape_familia_mes": 0.1254,
+      "estado": "complete",
+      "learning_rate": 0.021648036763001914,
+      "max_iter": 600,
+      "max_leaf_nodes": 27,
+      "min_samples_leaf": 91,
+      "l2_regularization": 0.017654048052495066,
+      "max_features": 0.7600340105889054
+    },
+    {
+      "tentativa": 9,
+      "wape_familia_mes": 0.1497,
+      "estado": "complete",
+      "learning_rate": 0.07042717610935736,
+      "max_iter": 200,
+      "max_leaf_nodes": 62,
+      "min_samples_leaf": 119,
+      "l2_regularization": 5.727904470799624,
+      "max_features": 0.9474136752138245
+    },
+    {
+      "tentativa": 10,
+      "wape_familia_mes": 0.1308,
+      "estado": "complete",
+      "learning_rate": 0.19355888373569266,
+      "max_iter": 150,
+      "max_leaf_nodes": 25,
+      "min_samples_leaf": 144,
+      "l2_regularization": 0.6698181386932577,
+      "max_features": 0.8047472713320494
+    },
+    {
+      "tentativa": 11,
+      "wape_familia_mes": 0.1396,
+      "estado": "complete",
+      "learning_rate": 0.11046848832346944,
+      "max_iter": 400,
+      "max_leaf_nodes": 26,
+      "min_samples_leaf": 191,
+      "l2_regularization": 1.7909607570739206,
+      "max_features": 0.979471988285651
+    },
+    {
+      "tentativa": 12,
+      "wape_familia_mes": 0.1067,
+      "estado": "complete",
+      "learning_rate": 0.057036043874967655,
+      "max_iter": 100,
+      "max_leaf_nodes": 16,
+      "min_samples_leaf": 92,
+      "l2_regularization": 0.7060178937005678,
+      "max_features": 0.6929454674994967
+    },
+    {
+      "tentativa": 13,
+      "wape_familia_mes": 0.1212,
+      "estado": "complete",
+      "learning_rate": 0.04292879318616946,
+      "max_iter": 100,
+      "max_leaf_nodes": 17,
+      "min_samples_leaf": 143,
+      "l2_regularization": 1.50503785144207,
+      "max_features": 0.6029598146917301
+    },
+    {
+      "tentativa": 14,
+      "wape_familia_mes": 0.1188,
+      "estado": "complete",
+      "learning_rate": 0.043585645649820474,
+      "max_iter": 150,
+      "max_leaf_nodes": 17,
+      "min_samples_leaf": 181,
+      "l2_regularization": 3.893675103018304,
+      "max_features": 0.5112992068221702
+    },
+    {
+      "tentativa": 15,
+      "wape_familia_mes": 0.1215,
+      "estado": "complete",
+      "learning_rate": 0.03953535541495286,
+      "max_iter": 100,
+      "max_leaf_nodes": 31,
+      "min_samples_leaf": 144,
+      "l2_regularization": 0.2536613264102345,
+      "max_features": 0.6333644772819245
+    },
+    {
+      "tentativa": 16,
+      "wape_familia_mes": 0.1477,
+      "estado": "complete",
+      "learning_rate": 0.04928448682401499,
+      "max_iter": 200,
+      "max_leaf_nodes": 33,
+      "min_samples_leaf": 101,
+      "l2_regularization": 5.9122105877160145,
+      "max_features": 0.5341139516727048
+    },
+    {
+      "tentativa": 17,
+      "wape_familia_mes": 0.1064,
+      "estado": "complete",
+      "learning_rate": 0.09108016975285095,
+      "max_iter": 100,
+      "max_leaf_nodes": 15,
+      "min_samples_leaf": 77,
+      "l2_regularization": 2.920834945280793,
+      "max_features": 0.6864506254730769
+    },
+    {
+      "tentativa": 18,
+      "wape_familia_mes": 0.1169,
+      "estado": "complete",
+      "learning_rate": 0.0881248772851961,
+      "max_iter": 100,
+      "max_leaf_nodes": 15,
+      "min_samples_leaf": 70,
+      "l2_regularization": 0.31671658456144686,
+      "max_features": 0.5724957381628242
+    },
+    {
+      "tentativa": 19,
+      "wape_familia_mes": 0.1262,
+      "estado": "complete",
+      "learning_rate": 0.13495083258237167,
+      "max_iter": 200,
+      "max_leaf_nodes": 21,
+      "min_samples_leaf": 86,
+      "l2_regularization": 2.9021964472367023,
+      "max_features": 0.6752904122351019
+    },
+    {
+      "tentativa": 20,
+      "wape_familia_mes": 0.1114,
+      "estado": "complete",
+      "learning_rate": 0.060722216675805636,
+      "max_iter": 100,
+      "max_leaf_nodes": 21,
+      "min_samples_leaf": 87,
+      "l2_regularization": 0.0998856003966096,
+      "max_features": 0.7893730375207614
+    },
+    {
+      "tentativa": 21,
+      "wape_familia_mes": 0.1091,
+      "estado": "complete",
+      "learning_rate": 0.051850357665679955,
+      "max_iter": 150,
+      "max_leaf_nodes": 17,
+      "min_samples_leaf": 81,
+      "l2_regularization": 1.6593349969000777,
+      "max_features": 0.7496828606107667
+    },
+    {
+      "tentativa": 22,
+      "wape_familia_mes": 0.1121,
+      "estado": "complete",
+      "learning_rate": 0.03914686626260297,
+      "max_iter": 200,
+      "max_leaf_nodes": 17,
+      "min_samples_leaf": 76,
+      "l2_regularization": 0.6562828986041992,
+      "max_features": 0.7704370118634359
+    },
+    {
+      "tentativa": 23,
+      "wape_familia_mes": 0.1191,
+      "estado": "complete",
+      "learning_rate": 0.03523311256193954,
+      "max_iter": 150,
+      "max_leaf_nodes": 20,
+      "min_samples_leaf": 99,
+      "l2_regularization": 8.03986971717007,
+      "max_features": 0.7752022055654566
+    },
+    {
+      "tentativa": 24,
+      "wape_familia_mes": 0.1239,
+      "estado": "complete",
+      "learning_rate": 0.05769694828602638,
+      "max_iter": 200,
+      "max_leaf_nodes": 21,
+      "min_samples_leaf": 45,
+      "l2_regularization": 0.34126318951613005,
+      "max_features": 0.706304452492741
+    },
+    {
+      "tentativa": 25,
+      "wape_familia_mes": 0.1174,
+      "estado": "complete",
+      "learning_rate": 0.05777450730655866,
+      "max_iter": 100,
+      "max_leaf_nodes": 29,
+      "min_samples_leaf": 60,
+      "l2_regularization": 3.612589061317944,
+      "max_features": 0.8034104510212335
+    },
+    {
+      "tentativa": 26,
+      "wape_familia_mes": 0.1473,
+      "estado": "complete",
+      "learning_rate": 0.12401125301712891,
+      "max_iter": 100,
+      "max_leaf_nodes": 15,
+      "min_samples_leaf": 104,
+      "l2_regularization": 4.354440464715981,
+      "max_features": 0.7357550273052654
+    },
+    {
+      "tentativa": 27,
+      "wape_familia_mes": 0.1107,
+      "estado": "complete",
+      "learning_rate": 0.028215043424308067,
+      "max_iter": 150,
+      "max_leaf_nodes": 15,
+      "min_samples_leaf": 128,
+      "l2_regularization": 3.135819896953095,
+      "max_features": 0.6699491233088857
+    },
+    {
+      "tentativa": 28,
+      "wape_familia_mes": 0.1165,
+      "estado": "complete",
+      "learning_rate": 0.05152702538238551,
+      "max_iter": 100,
+      "max_leaf_nodes": 29,
+      "min_samples_leaf": 72,
+      "l2_regularization": 0.9072466867903661,
+      "max_features": 0.7305962818547359
+    },
+    {
+      "tentativa": 29,
+      "wape_familia_mes": 0.1253,
+      "estado": "complete",
+      "learning_rate": 0.1104936270329909,
+      "max_iter": 100,
+      "max_leaf_nodes": 16,
+      "min_samples_leaf": 136,
+      "l2_regularization": 0.5544815515059195,
+      "max_features": 0.6784171802425724
+    },
+    {
+      "tentativa": 30,
+      "wape_familia_mes": 0.1113,
+      "estado": "complete",
+      "learning_rate": 0.06171001899552391,
+      "max_iter": 250,
+      "max_leaf_nodes": 17,
+      "min_samples_leaf": 68,
+      "l2_regularization": 9.86840653966404,
+      "max_features": 0.6851447339136219
+    },
+    {
+      "tentativa": 31,
+      "wape_familia_mes": 0.1147,
+      "estado": "complete",
+      "learning_rate": 0.06631875727120089,
+      "max_iter": 150,
+      "max_leaf_nodes": 17,
+      "min_samples_leaf": 83,
+      "l2_regularization": 1.4950908079126857,
+      "max_features": 0.6721286455318629
+    },
+    {
+      "tentativa": 32,
+      "wape_familia_mes": 0.1077,
+      "estado": "complete",
+      "learning_rate": 0.031556896773858326,
+      "max_iter": 200,
+      "max_leaf_nodes": 18,
+      "min_samples_leaf": 84,
+      "l2_regularization": 1.3332001535757185,
+      "max_features": 0.6395263984607054
+    },
+    {
+      "tentativa": 33,
+      "wape_familia_mes": 0.1178,
+      "estado": "complete",
+      "learning_rate": 0.10773614795192732,
+      "max_iter": 100,
+      "max_leaf_nodes": 15,
+      "min_samples_leaf": 88,
+      "l2_regularization": 3.9337660108056833,
+      "max_features": 0.577573976632566
+    },
+    {
+      "tentativa": 34,
+      "wape_familia_mes": 0.1218,
+      "estado": "complete",
+      "learning_rate": 0.07228844082948212,
+      "max_iter": 100,
+      "max_leaf_nodes": 24,
+      "min_samples_leaf": 98,
+      "l2_regularization": 2.3577331199027434,
+      "max_features": 0.649998133086936
+    },
+    {
+      "tentativa": 35,
+      "wape_familia_mes": 0.1067,
+      "estado": "complete",
+      "learning_rate": 0.04665961074228927,
+      "max_iter": 200,
+      "max_leaf_nodes": 16,
+      "min_samples_leaf": 89,
+      "l2_regularization": 0.6707377569462665,
+      "max_features": 0.6199600890936632
+    },
+    {
+      "tentativa": 36,
+      "wape_familia_mes": 0.1166,
+      "estado": "complete",
+      "learning_rate": 0.08416947131288427,
+      "max_iter": 150,
+      "max_leaf_nodes": 21,
+      "min_samples_leaf": 85,
+      "l2_regularization": 1.3050677936225552,
+      "max_features": 0.7649102612133001
+    },
+    {
+      "tentativa": 37,
+      "wape_familia_mes": 0.1177,
+      "estado": "complete",
+      "learning_rate": 0.03556833030986515,
+      "max_iter": 250,
+      "max_leaf_nodes": 24,
+      "min_samples_leaf": 90,
+      "l2_regularization": 1.7050800348855832,
+      "max_features": 0.684958945714744
+    },
+    {
+      "tentativa": 38,
+      "wape_familia_mes": 0.1015,
+      "estado": "complete",
+      "learning_rate": 0.02900886668856034,
+      "max_iter": 250,
+      "max_leaf_nodes": 18,
+      "min_samples_leaf": 67,
+      "l2_regularization": 0.594048135470204,
+      "max_features": 0.6443974367931464
+    },
+    {
+      "tentativa": 39,
+      "wape_familia_mes": 0.1145,
+      "estado": "complete",
+      "learning_rate": 0.10602320969026531,
+      "max_iter": 150,
+      "max_leaf_nodes": 17,
+      "min_samples_leaf": 97,
+      "l2_regularization": 0.7395482290400355,
+      "max_features": 0.7034828243546942
+    }
+  ]
+}
