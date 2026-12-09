@@ -79,8 +79,7 @@ python3 app.py                           # dashboard em http://127.0.0.1:8050
 **Treino para todos os produtos:** cada horizonte treina com todos os produtos que já existiam na origem
 (~3,7 mil na checagem, ~4 mil na previsão final). A cerveja é só o destaque dos relatórios.
 
-**Por que não PR-AUC:** precision-recall avalia modelos de Sim/Não (o modelo A do Instacart, seções 4.3–4.4
-do notebook). Aqui o modelo prevê quantas unidades vão vender, então o erro é medido em volume (WAPE e viés).
+**PR-AUC:** precision-recall avalia modelos de Sim/Não (o modelo A do Instacart, seções 4.3–4.4 do notebook). Aqui o modelo prevê quantas unidades vão vender, então o erro principal é medido em volume (WAPE e viés). Para ter um PR-AUC, `graficos_modelo.py` transforma a previsão numa pergunta Sim/Não: "este mês vai ser de pico para o produto?" (venda > 1,25 × a média dos 12 meses anteriores, ~22% dos casos). Na checagem: ML **0,54**, melhor regra simples 0,39, chute ao acaso 0,22. "Vai vender no mês?" não serve: 98% dos casos vendem.
 
 Rode um treino por vez: a floresta usa todos os núcleos.
 
