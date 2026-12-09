@@ -121,6 +121,16 @@
       "escolhido": "hist_gradient_boosting_poisson"
     }
   ],
+  "pr_auc_mes_de_pico": {
+    "definicao": "pico = venda do mês > 1.25 x média dos 12 meses anteriores",
+    "fracao_picos (chute ao acaso)": 0.2184,
+    "linhas": 44145,
+    "escolhido_por_h": 0.5395,
+    "baseline_mesmo_mes_ano_anterior": 0.3238,
+    "baseline_media_3m": 0.3865,
+    "baseline_sazonal_familia": 0.363,
+    "baseline_media_ano_anterior_e_12m": 0.3238
+  },
   "erro_ano_familia_inteira": {
     "GROCERY II": -0.1956,
     "EGGS": -0.1402,

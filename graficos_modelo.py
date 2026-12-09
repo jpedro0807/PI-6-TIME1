@@ -5,6 +5,7 @@ Saída em modelos_favorita/graficos/:
     checagem_rivais.png    checagem: erro do escolhido x cada regra simples no ano que ninguém viu
     erro_por_produto.png   checagem: quanto do volume tem erro anual de até 10%, 20%, 50% (a margem de erro)
     erro_por_familia.png   checagem: erro do ano em cada família (onde confiar mais e onde menos)
+    resumo_graficos.json   inclui o PR-AUC de "mês de pico" (ver pr_auc_pico)
 
 Uso: python3 graficos_modelo.py
 """
@@ -154,6 +155,27 @@ def erro_por_familia(chk_prod, col):
     return f
 
 
+LIMITE_PICO = 1.25
+
+
+def pr_auc_pico(chk_prod, col):
+    """PR-AUC (average precision) da pergunta sim/não "este mês vai ser de pico para o produto?".
+
+    O modelo prevê quantidades, não sim/não; para usar PR-AUC a pergunta é transformada:
+    pico = venda do mês > 1,25 x a média dos 12 meses anteriores do produto (~22% dos casos na checagem).
+    Nota de cada previsão = previsto / média de 12 meses. Chute ao acaso = a fração de picos.
+    "Vai vender no mês?" não serve: 98% dos produto x mês vendem e todo mundo tira ~0,98."""
+    from sklearn.metrics import average_precision_score
+    c = chk_prod[chk_prod.y.notna() & (chk_prod.baseline_media_12m > 0)]
+    pico = c.y > LIMITE_PICO * c.baseline_media_12m
+    cols = [col] + [b for b in c.columns if b.startswith("baseline_") and b != "baseline_media_12m"]
+    r = {"definicao": f"pico = venda do mês > {LIMITE_PICO} x média dos 12 meses anteriores",
+         "fracao_picos (chute ao acaso)": round(float(pico.mean()), 4), "linhas": int(len(c))}
+    r.update({k: round(float(average_precision_score(pico, (c[k] / c.baseline_media_12m).fillna(0))), 4) for k in cols})
+    print("   PR-AUC mês de pico:", r)
+    return r
+
+
 def main():
     SAIDA.mkdir(exist_ok=True)
     dec = json.loads((MOD / "decisao_modelo.json").read_text(encoding="utf-8"))
@@ -164,6 +186,7 @@ def main():
     vol, n = erro_por_produto(chk_prod, chk["modelo"])
     fam = erro_por_familia(chk_prod, chk["modelo"])
     resumo = {"validacao_por_h": t.to_dict("records"),
+              "pr_auc_mes_de_pico": pr_auc_pico(chk_prod, chk["modelo"]),
               "erro_ano_familia_inteira": fam.erro.round(4).to_dict(),
               "volume_por_faixa_de_erro": {k: float(v) for k, v in vol.items()},
               "produtos_por_faixa_de_erro": {k: int(v) for k, v in n.items()}}
